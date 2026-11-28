@@ -72,11 +72,22 @@ class MaintenanceRequestExceptionHandlerTest {
 
     @Test
     void unexpectedFailuresKeepTheStandardErrorContractInsteadOfAContainerBody() {
-        var response = handler.unexpected(request());
+        var response = handler.unexpected(new IllegalStateException("secret detail"), request());
 
         assertThat(response.getStatusCode().value()).isEqualTo(500);
         assertThat(body(response).code()).isEqualTo("INTERNAL_ERROR");
         assertThat(body(response).fieldErrors()).isEmpty();
+        assertThat(body(response).message()).doesNotContain("secret detail");
+    }
+
+    @Test
+    void aProtocolErrorReachingTheFallbackKeepsItsOwnStatus() {
+        var response = handler.unexpected(
+                new org.springframework.web.HttpMediaTypeNotSupportedException("text/plain"),
+                request());
+
+        assertThat(response.getStatusCode().value()).isEqualTo(415);
+        assertThat(body(response).code()).isEqualTo("UNSUPPORTED_MEDIA_TYPE");
     }
 
     @Test

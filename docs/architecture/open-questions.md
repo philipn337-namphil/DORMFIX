@@ -4,6 +4,13 @@
 
 각 질문은 소유 feature slice에서 evidence와 함께 검토하고, 필요하면 proposed ADR로 올린다. 승인 전에는 기존 state, permission, ERD, API semantics를 유지한다.
 
+## Resolved error dispatch와 fallback 계약
+
+2026-11-28 human approval으로 [ADR-031](../adr/ADR-031-error-dispatch-and-fallback-contract.md)이 Phase 0
+리뷰 1·6번을 닫았다. ERROR dispatch만 허용하고 `/error`가 표준 body로 원래 status·path·traceId를 답한다.
+405/406/413/415와 그 밖의 4xx에 engineering protocol code를 두고, 모든 feature advice가 같은 fallback을
+쓴다. Filter chain 밖으로 나간 예외는 요청 로그에 500으로 남는다.
+
 ## Resolved 관리자 사용자 조회와 대시보드 계약
 
 2026-11-28 human approval으로 [ADR-030](../adr/ADR-030-admin-users-and-dashboard-contract.md)이 Frozen

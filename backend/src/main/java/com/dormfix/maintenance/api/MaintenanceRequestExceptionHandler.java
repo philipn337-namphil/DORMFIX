@@ -1,5 +1,6 @@
 package com.dormfix.maintenance.api;
 
+import com.dormfix.platform.api.ApiErrors;
 import com.dormfix.catalog.application.MaintenanceCategoryNotFoundException;
 import com.dormfix.identity.application.UserNotFoundException;
 import com.dormfix.location.application.BuildingNotFoundException;
@@ -106,10 +107,10 @@ public class MaintenanceRequestExceptionHandler {
                 "The request conflicts with the current data state.", List.of());
     }
 
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiError> unexpected(HttpServletRequest request) {
-        return response(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
-                "The request could not be completed.", List.of());
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

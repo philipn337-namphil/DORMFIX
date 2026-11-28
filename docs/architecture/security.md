@@ -19,3 +19,5 @@ Residence administration is a room-derived Dormitory-scope decision: SUPER_ADMIN
 ADMIN must hold the referenced room's Dormitory scope. Scope-less ADMIN has no Residence manage or
 list access, and list filtering must never disclose records outside scope. `/api/v1/me/residences`
 uses the authenticated subject only and requires the actual RESIDENT role; WORKER alone is denied.
+
+Container의 ERROR dispatch(`DispatcherType.ERROR`)만 permitAll이다. 처리되지 않은 오류가 원래 status, 원래 path, traceId를 유지한 표준 error body로 답하게 하기 위해서다. 클라이언트가 `/error`를 직접 호출하는 REQUEST dispatch는 deny-all이 그대로 막는다([ADR-031](../adr/ADR-031-error-dispatch-and-fallback-contract.md)).

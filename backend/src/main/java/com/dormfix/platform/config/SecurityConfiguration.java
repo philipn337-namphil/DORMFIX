@@ -1,5 +1,6 @@
 package com.dormfix.platform.config;
 
+import jakarta.servlet.DispatcherType;
 import com.dormfix.platform.api.ApiErrorWriter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,6 +25,9 @@ public class SecurityConfiguration {
                 .httpBasic(basic -> basic.disable())
                 .logout(logout -> logout.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // ADR-031: only the container's ERROR dispatch, so an error keeps its own
+                        // status. A client request to /error is a REQUEST dispatch and stays denied.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health/liveness",
                                 "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/signup").permitAll()

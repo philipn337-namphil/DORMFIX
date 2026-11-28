@@ -1,5 +1,7 @@
 package com.dormfix.identity.api;
 
+import com.dormfix.platform.api.ApiErrors;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.dormfix.identity.application.RefreshTokenRejectedException;
 import com.dormfix.platform.api.ApiError;
 import com.dormfix.platform.api.RequestTraceFilter;
@@ -44,5 +46,18 @@ public class RefreshExceptionHandler {
         return ResponseEntity.status(status).body(new ApiError(Instant.now(), status.value(), code, message,
                 request.getRequestURI(),
                 (String) request.getAttribute(RequestTraceFilter.TRACE_ATTRIBUTE), fields));
+    }
+
+    /** Required by the review rule: an integrity failure keeps the standard error body. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> dataIntegrity(HttpServletRequest request) {
+        return ResponseEntity.status(409).body(ApiErrors.body(409, request.getRequestURI(),
+                (String) request.getAttribute(RequestTraceFilter.TRACE_ATTRIBUTE)));
+    }
+
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 }

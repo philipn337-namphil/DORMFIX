@@ -1,5 +1,6 @@
 package com.dormfix.notification.api;
 
+import com.dormfix.platform.api.ApiErrors;
 import com.dormfix.notification.application.InvalidNotificationQueryException;
 import com.dormfix.notification.application.NotificationNotFoundException;
 import com.dormfix.platform.api.ApiError;
@@ -50,10 +51,10 @@ public class NotificationExceptionHandler {
                 "The request conflicts with the current data state.");
     }
 
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiError> unexpected(HttpServletRequest request) {
-        return response(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
-                "The request could not be completed.");
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 
     private ResponseEntity<ApiError> response(HttpServletRequest request, HttpStatus status,

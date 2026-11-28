@@ -1,5 +1,6 @@
 package com.dormfix.maintenance.api;
 
+import com.dormfix.platform.api.ApiErrors;
 import com.dormfix.location.application.DormitoryNotFoundException;
 import com.dormfix.platform.api.ApiError;
 import com.dormfix.platform.api.RequestTraceFilter;
@@ -43,10 +44,10 @@ public class AdminDashboardExceptionHandler {
                 "The request conflicts with the current data state.");
     }
 
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
     @ExceptionHandler(Exception.class)
-    ResponseEntity<ApiError> unexpected(HttpServletRequest request) {
-        return response(request, HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR",
-                "The request could not be completed.");
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 
     private ResponseEntity<ApiError> response(HttpServletRequest request, HttpStatus status,
