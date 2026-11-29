@@ -1,5 +1,6 @@
 package com.dormfix.identity.api;
 
+import com.dormfix.platform.api.ApiErrors;
 import com.dormfix.identity.application.DuplicateEmailException;
 import com.dormfix.platform.api.ApiError;
 import com.dormfix.platform.api.RequestTraceFilter;
@@ -51,5 +52,11 @@ public class SignupExceptionHandler {
         return ResponseEntity.status(status).body(new ApiError(Instant.now(), status.value(), code, message,
                 request.getRequestURI(),
                 (String) request.getAttribute(RequestTraceFilter.TRACE_ATTRIBUTE), fields));
+    }
+
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 }

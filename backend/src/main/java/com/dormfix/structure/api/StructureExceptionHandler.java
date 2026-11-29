@@ -1,5 +1,6 @@
 package com.dormfix.structure.api;
 
+import com.dormfix.platform.api.ApiErrors;
 import com.dormfix.catalog.api.CatalogQueryController;
 import com.dormfix.catalog.api.AdminCatalogController;
 import com.dormfix.catalog.application.MaintenanceCategoryNotFoundException;
@@ -121,5 +122,11 @@ public class StructureExceptionHandler {
             String code, String message, List<ApiError.FieldError> fields) {
         return ResponseEntity.status(status).body(new ApiError(Instant.now(), status.value(), code, message,
                 request.getRequestURI(), (String) request.getAttribute(RequestTraceFilter.TRACE_ATTRIBUTE), fields));
+    }
+
+    /** ADR-031 shared fallback: protocol errors keep their status, anything else is a 500. */
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<ApiError> unexpected(Exception error, HttpServletRequest request) {
+        return ApiErrors.fallback(request, error);
     }
 }

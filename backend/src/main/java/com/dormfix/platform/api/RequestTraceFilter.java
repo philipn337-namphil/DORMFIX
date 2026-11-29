@@ -28,11 +28,17 @@ public class RequestTraceFilter extends OncePerRequestFilter {
         request.setAttribute(TRACE_ATTRIBUTE, traceId);
         response.setHeader("X-Request-ID", traceId);
         try (MDC.MDCCloseable ignored = MDC.putCloseable("traceId", traceId)) {
+            boolean escaped = false;
             try {
                 filterChain.doFilter(request, response);
+            } catch (ServletException | IOException | RuntimeException error) {
+                // The container turns an escaping exception into a 500 after this filter returns,
+                // so response.getStatus() would still say 200 here.
+                escaped = true;
+                throw error;
             } finally {
                 LOG.atInfo().addKeyValue("httpMethod", request.getMethod())
-                        .addKeyValue("httpStatus", response.getStatus())
+                        .addKeyValue("httpStatus", escaped ? 500 : response.getStatus())
                         .addKeyValue("durationMs", (System.nanoTime() - started) / 1_000_000)
                         .log("HTTP request completed");
             }

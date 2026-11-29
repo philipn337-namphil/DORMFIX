@@ -1,5 +1,27 @@
 # DormFix 작업 로그
 
+## 2026-11-29 - Error dispatch·fallback 버그 수정 (ADR-031, Phase 0 리뷰 1·6번)
+
+- 배포 전에 고칠 버그로 Phase 0 리뷰 1·6번을 `fix/error-dispatch`에서 TDD로 처리했다.
+- **Red(재현):** `ErrorDispatchIntegrationTest` 8개 중 7개가 실패해 버그를 확인했다. 인증 경로 예외 500 →
+  403, 익명 경로 예외 500 → 401, 405 → 403, login의 415 → 401, `path`가 `/error`로 나옴. 새로 찾은 버그:
+  fallback이 있는 maintenance advice가 415를 **500**으로 바꿨다. `RequestTraceFilterTest`는 체인 밖으로 나간
+  예외를 `httpStatus=200`으로 기록하는 것을 재현했다. 직접 `/error` 호출이 막히는지는 처음부터 통과했다.
+- 405·415 등에 새 code가 필요해 ADR-031을 쓰고 사용자 승인을 받았다. Frozen error contract에 대응표를
+  추가하고 baseline hash를 갱신했다. `security.md`, ADR 색인, open-questions도 갱신했다.
+- **Green:** `ApiErrors`(status→code·message 표와 공통 fallback, 예상 외 예외는 서버 로그 ERROR),
+  `ApiErrorController`(`/error`를 표준 body로, 원래 status·URI·traceId), `ApiErrorWriter`에 path overload,
+  `SecurityConfiguration`에 `dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()`,
+  `RequestTraceFilter`의 예외 시 500 기록. Feature advice 9개가 같은 fallback을 쓰도록 했고, fallback이 없던
+  identity 4개와 `StructureExceptionHandler`에는 `DataIntegrityViolationException`과 `Exception` 처리기를 추가했다.
+- 기존 `MaintenanceRequestExceptionHandlerTest`는 fallback 시그니처 변경에 맞춰 호출만 바꿨고 단언은 유지하며,
+  예외 메시지가 본문에 없음과 protocol 오류가 status를 유지함을 추가로 검사한다. `ApiErrorsTest`로 대응표를 고정했다.
+- 검증(Ubuntu, Docker Desktop): `check_repository.py`와 guard 회귀 테스트 통과, `git diff --check` 통과,
+  `./gradlew check bootJar` 통과(unit 32 suites / 157 tests), `./gradlew integrationTest` 통과(29 suites / 197 tests).
+- 남은 작업: 커밋·PR은 아직. 다음은 Phase 6 운영 migration 실행 방식(ADR 필요).
+- 주의: 새 `@RestControllerAdvice`에는 반드시 `ApiErrors.fallback`을 쓰는 `Exception` 처리기를 둔다. `/error`를
+  공개 경로로 열지 않는다(ERROR dispatch만).
+
 ## 2026-11-28 - Gradle wrapper 9.9.2 검증·적용, Spring Boot 4 Dependabot PR 정리
 
 - Dependabot PR #31(Spring Boot 3.5.16 → 4.2.0)은 Jackson 3 패키지 변경으로 컴파일이 깨지고 Spring
