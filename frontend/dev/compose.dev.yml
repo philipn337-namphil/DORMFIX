@@ -1,0 +1,10 @@
+# Local frontend development override. Moves the backend off ports used by other projects.
+# Usage (repository root):
+#   docker compose -p dormfix-dev -f compose.yml -f frontend/dev/compose.dev.yml up --build -d --wait
+services:
+  db:
+    ports: !override
+      - "127.0.0.1:15432:5432"
+  app:
+    ports: !override
+      - "127.0.0.1:18080:8080"

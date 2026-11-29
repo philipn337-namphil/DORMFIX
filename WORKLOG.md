@@ -1,5 +1,73 @@
 # DormFix 작업 로그
 
+## 2026-11-29 - 프론트 미확인 흐름 브라우저 점검 (feature/frontend)
+
+- 앞 항목에서 화면만 만든 흐름을 로컬 백엔드와 브라우저로 실행했다. 모두 기대대로 동작했다.
+  - 관리자: 중복 처리(DF-3 → 원본 DF-1), 최초 배정과 재배정(최기사 → 박기사), 재요청(해결 → 수리 중,
+    담당자 유지), 종료 처리(해결 → 종료, 배정 종료).
+  - 작업자: 시작, 보류(사유 필수, 거주자에게 사유 표시), 재개, 방문 일정 등록 → 출입 불가(메모 필수),
+    다시 등록 → 방문 취소, 수리 완료.
+  - 내부 메모: 작업자가 쓴 `STAFF_ONLY` 댓글이 관리자에게는 보이고, 거주자 API 응답에는 0건임을 확인했다.
+  - 동시성: 관리자 패널이 예전 상태를 보는 동안 작업자가 상태를 바꾸고 관리자가 명령을 보내면
+    `409 VERSION_CONFLICT` 안내가 뜨고 패널이 최신 상태로 다시 읽힌다.
+- 점검 중 찾아 고친 문제:
+  - 배정 뒤에도 고른 작업자 값이 남아 "재배정하기"가 켜져 있었다(누르면 `REQUEST_ALREADY_ASSIGNED`).
+    성공하면 선택값을 비운다.
+  - 이력의 담당자 변경이 새 작업자만 보여 줬다. 관리자 화면에서는 "이전 → 새 작업자"로 표시한다.
+  - 종료된 신고의 담당자가 "아직 배정되지 않았습니다"로 보였다. 배정 이력이 있으면 "배정 종료", 없으면
+    "배정 없음"으로 표시하고, 중복 신고는 원본 번호를 보여 준다.
+- 검증: `npm run build` 통과, `npm run lint` 오류 0(경고 10, 이전과 같음).
+- 아직 확인하지 않은 것: 휴대폰 실제 기기 화면, 거주자 신고 수정(PATCH) 화면(미구현), 관리자의 방문 일정
+  직접 등록(관리자 패널에 버튼 없음).
+
+## 2026-11-29 - Manus 시안 기준으로 역할별 화면 구현 (feature/frontend)
+
+- 사용자가 Manus로 만든 관리자(A안, 미니멀 SaaS)·사용자(B안, 모바일 앱) 시안을 확인하고, 링크를 보고 다시
+  만들기로 결정했다. Manus 코드는 가져오지 않았다.
+- 테마: Pretendard(npm 패키지, CDN 없음), 포인트 색 `#3182f6`, 모바일 바탕 `#f2f4f6`.
+- 화면: 거주자 홈·고장 신고·신고 내역·상세(수리 확인/다시 요청), 작업자 홈·작업 상세(시작·보류·재개·해결,
+  방문 일정·완료·출입 불가·취소, 작업 기록, 내부 메모)·지난 작업, 관리자 대시보드·신고 큐·상세 패널(배정,
+  재배정, 반려, 중복, 종료·재요청), 공통 알림. 상세는 `frontend/README.md`의 화면 표.
+- 시안과 API의 차이는 화면을 API에 맞췄다: 상태 8종, 일별 추이 대신 7일 합계, 이름 대신 관계 표시, 신고
+  위치는 내 방 고정, 방문 희망 시간은 날짜+시간대를 시각으로 변환, 검색·내보내기·일괄 처리 제외.
+- 검증: `npm run build` 통과, `npm run lint` 오류 0(경고 10: fast-refresh 파일 구성, effect 안 setState).
+  로컬 백엔드에서 브라우저로 거주자 신고 접수(DF-4) → 관리자 배정·반려(DF-2) → 작업자 시작·방문 일정·방문
+  완료·작업 기록·공개 댓글·수리 완료 → 거주자 수리 확인(종료)과 알림 6건을 확인했다. 확인 중 종료된 신고에서
+  작업자 댓글이 "관리실"로 보이는 버그를 찾아 이력의 배정 기록으로 작업자를 판별하도록 고쳤다.
+  `python3 -m unittest discover -s scripts -p 'test_*.py'` 통과. `check_repository.py`는 여전히
+  `frontend/node_modules` 링크 때문에 로컬에서만 실패한다.
+- 환경 메모: 이번 세션 중 WSL의 localhost 전달이 끊겨 Windows 브라우저에서 `localhost:5180`이 열리지 않았다.
+  dev server를 `--host 0.0.0.0`으로 띄우고 WSL IP로 접속했다(README에 기록).
+- 확인하지 않은 것: 보류·재개, 중복 처리, 재배정, 출입 불가·방문 취소, 관리자 종료·재요청은 화면만 만들고
+  브라우저로 실행해 보지 않았다(다음 항목에서 점검 완료). 모바일 실제 기기 화면도 확인하지 않았다.
+- 남은 일: 위 미확인 흐름 점검, 거주자 신고 수정(PATCH) 화면, 검사 스크립트 `node_modules` 제외 결정,
+  로드맵·README 진행 현황 반영 여부 결정.
+
+## 2026-11-29 - 프론트엔드 골격과 로그인 연결 (feature/frontend, 바이브코딩)
+
+- 사용자 결정: 프론트는 ADR·TDD 없이 화면부터 만들고 대화로 고친다. 백엔드·infra·`docs/product/`는 건드리지
+  않고 `frontend/`와 프론트 문서만 수정한다. 화면 톤은 역할별 혼합(거주자·작업자 모바일 우선, 관리자
+  대시보드형)이고, 첫 화면은 거주자 신고·내 신고, 작업자 배정 작업, 관리자 대시보드·신고 큐, 공통 알림이다.
+- 최신 `origin/main`(6c40f0f)에서 `feature/frontend`를 만들었다.
+- `frontend/`에 React 19 + Vite 8 + TypeScript + Tailwind CSS 4 골격, React Router, TanStack Query를 두었다.
+  - API 클라이언트: access token은 메모리, refresh token은 `sessionStorage`에 둔다. 401이면 refresh를 한 번만
+    실행(single-flight)한 뒤 재시도하고, 실패하면 세션을 정리한다. 표준 에러 본문을 `ApiError`로 바꾼다.
+  - 로그인 화면, 새로고침 시 세션 복원, 역할별 첫 화면 이동, 모바일 셸(하단 탭)과 관리자 셸(사이드바),
+    읽지 않은 알림 배지. 나머지 화면은 placeholder다.
+  - Vite dev server(5180)가 `/api`를 `127.0.0.1:18080`으로 proxy한다. 백엔드 CORS는 추가하지 않았다.
+- 로컬 전용 `frontend/dev/compose.dev.yml`(app 18080, db 15432 `!override`), `frontend/dev/seed.sh`,
+  `frontend/dev/seed.sql`을 추가했다. seed는 signup API로 계정을 만들고 SQL로 역할·구조·거주·scope를 붙여
+  비밀번호 해시를 커밋하지 않는다. Flyway migration에는 넣지 않았다.
+- 변경 파일: `frontend/` 전체(README 재작성), `WORKLOG.md`.
+- 검증: `npm run build`, `npm run lint` 통과. 로컬 스택에서 seed 적용 후 admin 계정으로 브라우저 로그인 →
+  `/admin` 이동, 새로고침 후 refresh 교체로 세션 복원, unread-count 응답을 확인했다.
+  `python3 -m unittest discover -s scripts -p 'test_*.py'` 통과. `python3 scripts/check_repository.py`는
+  `frontend/node_modules` 안 Markdown의 상대 링크 때문에 로컬에서 실패한다(검사 대상에서 `node_modules`를
+  제외하지 않음). CI checkout에는 `node_modules`가 없어 영향이 없을 것으로 보이나 확인하지 않았다.
+- 남은 일: 거주자·작업자·관리자·알림 실제 화면, 검사 스크립트 `node_modules` 제외 여부 결정, 로드맵과
+  README 진행 현황에 프론트 단계를 넣을지 결정. 문서 공백: `api-spec-v1.md`의 구조 관리 절은 "not
+  implemented yet"이라 적혀 있지만 `AdminStructureController`가 구현되어 있다.
+
 ## 2026-11-29 - Phase 6 운영 migration 실행 방식 구현 (ADR-032)
 
 - 사용자 승인으로 ADR-032를 Accepted로 확정했다(Phase 0 리뷰 4번 해결). open-questions, ADR 색인 갱신.
