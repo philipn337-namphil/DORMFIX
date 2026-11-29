@@ -1,5 +1,29 @@
 # DormFix 작업 로그
 
+## 2026-11-29 - Phase 6 운영 migration 실행 방식 구현 (ADR-032)
+
+- 사용자 승인으로 ADR-032를 Accepted로 확정했다(Phase 0 리뷰 4번 해결). open-questions, ADR 색인 갱신.
+- **Red:** 구현 전에 `scripts/prod-profile-smoke.sh`를 먼저 썼다. 실제 `infra/production/compose.yml`에 smoke overlay
+  (`infra/smoke/`)를 덧씌워 throwaway PostgreSQL로 ① migration 전 운영 앱 기동 거부 ② migrator로 info·validate·migrate
+  ③ 운영 앱 readiness ④ runtime identity의 DDL 거부를 확인한다. 첫 실행은 `target stage "migrations" could not be found`로 실패.
+- **Green:** `backend/Dockerfile`에 `migrations` stage(Flyway CLI 11.7.2-alpine, digest 고정, migration SQL만 복사, clean 금지·
+  pending 무시 validate 설정), `infra/production/db/bootstrap-roles.sql`(migrator/app role, public schema 소유권, default privileges),
+  운영 compose `migrate` service(`profiles: [migrate]`, read-only), `migrate.env.example`, app.env 예시의 runtime user 이름.
+- smoke가 찾은 문제 두 가지:
+  - override compose의 상대 경로는 첫 compose 파일 폴더(`infra/production`) 기준이라 mount가 빈 폴더로 생겼다. 경로를 고치고
+    Docker가 만든 빈 폴더(`infra/production/init-roles.sh/`)를 지웠다.
+  - V5의 `CREATE EXTENSION IF NOT EXISTS btree_gist`는 최소 권한 migrator로 실패한다. 적용된 migration은 고칠 수 없으므로
+    role bootstrap에서 관리자가 extension을 먼저 만들게 했다(V5는 "already exists, skipping"으로 통과).
+- CI Docker job에 운영 profile smoke 단계를 추가했다. 저장소 검사에 새 파일 5개를 필수로, CI의 smoke 단계를 필수 gate로 넣었고
+  guard 회귀 테스트 2개를 먼저 써서 Red(1 fail, 1 error) → Green(9/9)을 확인했다.
+- 문서: deployment.md(운영 migration 절), ubuntu-deployment.md(release 절차), ci-cd.md, infra/README, scripts/README, roadmap·README의 Phase 6 완료.
+- 검증: `scripts/prod-profile-smoke.sh` 통과(14개 migration 적용, readiness 200, runtime DDL 거부, 정리 후 컨테이너·볼륨 0),
+  기본 build target이 앱 runtime임을 확인, 로컬·운영 compose config 통과, `check_repository.py`와 guard 회귀 테스트 9개 통과,
+  `git diff --check` 통과. Java 변경이 없어 `./gradlew check bootJar`·`integrationTest`는 up-to-date로 재사용됐다(unit 157, integration 197 통과 결과).
+- 환경 메모: 이 WSL에서 Docker 자격 증명 도우미(Docker Desktop 연동)가 `error getting credentials`로 실패할 때가 있다. 공개 이미지
+  pull은 빈 `DOCKER_CONFIG`로 우회했다. 저장소 문제는 아니다.
+- 남은 작업: 커밋·PR. 다음은 Phase 7(EC2 수동 배포). 그 전에 DB 위치(EC2 컨테이너 vs RDS), 도메인, AWS 계정·예산 알람을 정해야 한다.
+
 ## 2026-11-29 - Error dispatch·fallback 버그 수정 (ADR-031, Phase 0 리뷰 1·6번)
 
 - 배포 전에 고칠 버그로 Phase 0 리뷰 1·6번을 `fix/error-dispatch`에서 TDD로 처리했다.

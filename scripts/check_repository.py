@@ -20,6 +20,8 @@ REQUIRED = (
     "docs/development/roadmap.md", "docs/development/definition-of-done.md",
     "docs/development/testing-strategy.md", "docs/development/foundation-validation.md",
     "infra/production/compose.yml", "infra/production/app.env.example",
+    "infra/production/migrate.env.example", "infra/production/db/bootstrap-roles.sql",
+    "infra/smoke/compose.prod-smoke.yml", "infra/smoke/init-roles.sh", "scripts/prod-profile-smoke.sh",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
 )
 FROZEN = (
@@ -98,7 +100,8 @@ def check(root=ROOT):
     if workflow.is_file():
         content = workflow.read_text(encoding="utf-8")
         for required in ("scripts/check_repository.py", "check bootJar integrationTest",
-                         "docker compose config --quiet", "contents: read"):
+                         "docker compose config --quiet", "contents: read",
+                         "scripts/prod-profile-smoke.sh"):
             if required not in content:
                 errors.append(f"CI gate missing: {required}")
         if "pull_request_target:" in content:

@@ -76,6 +76,9 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
 - Error 처리(ADR-031): container ERROR dispatch만 허용하고 `/error`가 표준 body로 원래 status·path·traceId를
   답한다. 모든 feature advice의 `Exception` fallback은 `ApiErrors.fallback`을 호출해 protocol 오류는 그 status로,
   나머지는 500으로 답한다. 새 advice를 만들 때도 같은 fallback을 둔다.
+- 운영 migration(ADR-032): 같은 commit의 Flyway CLI migration image(`--target migrations`)를 migrator identity로
+  `info → validate → migrate` 실행한 뒤 앱(runtime identity, DML만)을 교체한다. 한 release의 migration은 expand/contract.
+  새 extension은 `infra/production/db/bootstrap-roles.sql`에 먼저 추가한다. CI가 `scripts/prod-profile-smoke.sh`로 검증한다.
 - Attachment(ADR-027): object key는 서버가 만들고 request와 uploader를 접두에 담는다. 등록은
   storage가 본 크기와 type을 기록한다. 한도는 설정이다. Application은 object를 삭제하지 않는다.
 
