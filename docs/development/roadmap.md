@@ -12,7 +12,7 @@
 | 3 | 신고 핵심 | 완료 (PR #14 이후, ADR-019~027) |
 | 4 | 배정 / 상태전이 | 완료 (Phase 3 workflow 슬라이스에 포함, PR #18) |
 | 5 | Workflow 완성 | 완료. Visit, WorkLog, metadata PATCH, Comment, Attachment metadata, History(ADR-028), Notification·domain event(ADR-029), 관리자 사용자 조회·대시보드(ADR-030) |
-| 6 | Docker 통합 | 부분 완료. 로컬 Compose와 image build는 있음. 전체 smoke gate 정리 남음 |
+| 6 | Docker 통합·운영 준비 | 완료. 운영 migration 실행 방식(ADR-032), 운영 profile smoke가 CI gate, error dispatch 수정(ADR-031) |
 | 7 | 전통 AWS 배포 (EC2) | 예정 |
 | 8 | AWS managed service 연동 | 예정 |
 | 9 | CI/CD | 예정. CI는 있음, CD 없음 |

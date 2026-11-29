@@ -56,6 +56,17 @@ class RepositoryGuardTest(unittest.TestCase):
                         encoding="utf-8")
         self.assertTrue(any("CI gate missing" in error for error in check(self.root)))
 
+    def test_production_profile_smoke_removal_is_rejected(self):
+        path = self.root / ".github/workflows/ci.yml"
+        path.write_text(path.read_text(encoding="utf-8").replace("bash scripts/prod-profile-smoke.sh", "true"),
+                        encoding="utf-8")
+        self.assertTrue(any("CI gate missing: scripts/prod-profile-smoke.sh" in error
+                            for error in check(self.root)))
+
+    def test_production_migration_template_is_required(self):
+        (self.root / "infra/production/migrate.env.example").unlink()
+        self.assertTrue(any("migrate.env.example" in error for error in check(self.root)))
+
     def test_wrapper_tampering_is_rejected(self):
         (self.root / "backend/gradle/wrapper/gradle-wrapper.jar").write_bytes(b"not the wrapper")
         self.assertTrue(any("wrapper JAR differs" in error for error in check(self.root)))

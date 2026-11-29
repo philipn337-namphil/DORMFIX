@@ -23,3 +23,18 @@ services:
       options:
         max-size: "10m"
         max-file: "5"
+  # ADR-032: one-shot migration with the migration identity. Never started by a plain
+  # `docker compose up`; run `docker compose --profile migrate run --rm migrate info|validate|migrate`.
+  migrate:
+    image: ${DORMFIX_MIGRATIONS_IMAGE:?Set the migration image built from the same commit}
+    profiles: [migrate]
+    env_file:
+      - /etc/dormfix/migrate.env
+    volumes:
+      - /etc/dormfix/rds-ca.pem:/run/certs/rds-ca.pem:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"

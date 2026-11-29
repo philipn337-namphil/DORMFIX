@@ -4,6 +4,14 @@
 
 각 질문은 소유 feature slice에서 evidence와 함께 검토하고, 필요하면 proposed ADR로 올린다. 승인 전에는 기존 state, permission, ERD, API semantics를 유지한다.
 
+## Resolved 운영 migration 실행 방식
+
+2026-11-29 human approval으로 [ADR-032](../adr/ADR-032-production-migration-execution.md)가 Phase 0 리뷰 4번
+("prod가 Flyway를 끄는데 migration 실행 수단이 없음")을 닫았다. 같은 commit의 Flyway CLI migration image,
+migrator/runtime identity 분리, info → validate → migrate 순서, expand/contract 규칙을 쓴다. CI 운영 profile
+smoke가 매번 검증한다. 최소 권한 migrator로는 extension을 만들 수 없으므로 `btree_gist`는 role bootstrap에서
+관리자가 만든다.
+
 ## Resolved error dispatch와 fallback 계약
 
 2026-11-28 human approval으로 [ADR-031](../adr/ADR-031-error-dispatch-and-fallback-contract.md)이 Phase 0

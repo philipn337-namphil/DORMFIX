@@ -79,3 +79,9 @@ jobs:
       - name: Stop ephemeral stack
         if: always()
         run: docker compose down
+      - name: Production-profile smoke (ADR-032)
+        # Builds app and migration images from this commit, runs infra/production/compose.yml
+        # against a throwaway database: unmigrated start must fail, migration identity migrates,
+        # the prod app becomes ready, and the runtime identity has no DDL. Credentials are
+        # generated inside the script and never printed.
+        run: bash scripts/prod-profile-smoke.sh
