@@ -1,5 +1,21 @@
 # DormFix 작업 로그
 
+## 2026-11-29 - 프론트 README 정리와 PR #35 충돌 해결 (feature/frontend)
+
+- `main`에 PR #36(ADR-032 운영 migration)이 병합되며 PR #35에 `WORKLOG.md` 충돌이 생겼다. `origin/main` 위로 rebase하고
+  양쪽 항목을 모두 남겨 해결한 뒤 `--force-with-lease`로 push했다.
+- `frontend/README.md`를 다시 썼다. 기술 스택, 저장소 루트 기준 빠른 시작, seed 계정·구조·카테고리 표, 환경 변수 3개,
+  폴더 트리, 백엔드 통신 방식(proxy, 토큰 보관·갱신, 에러, 버전 충돌, 서울 시간), 검사, 문제 해결, 알려진 공백,
+  아직 안 한 것을 담았다. 적은 동작(로그인 계정 버튼, 역할별 이동, 세션 만료, 알림 경로)은 코드와 대조했다.
+- 변경 파일: `frontend/README.md`, `WORKLOG.md`.
+- 검증: 깨끗한 사본(`git archive HEAD` + 변경 README)에서 `python3 scripts/check_repository.py` 통과(링크 포함),
+  `python3 -m unittest discover -s scripts -p 'test_*.py'` 통과, `git diff --check` 통과. rebase 전 CI 4개는 통과했고,
+  rebase 이후 커밋의 CI 결과는 이 기록 시점에 확인하지 않았다.
+- 주의: 이 WSL에서 Windows Git Credential Manager 호출이 끊겨 push에 `gh auth git-credential`을 일회성으로 썼다(전역 설정
+  변경 없음). Auto-fix는 이 세션 구성에서 켤 수 없어 사용자가 PR 화면에서 직접 켜야 한다.
+- 남은 일: PR #35 CI 확인·병합, 검사 스크립트의 `node_modules`·`dist` 제외 여부, 로드맵·루트 README 진행 현황에
+  프론트 단계를 넣을지 결정, 신고 수정 화면·관리자 방문 일정 등록·실기기 확인.
+
 ## 2026-11-29 - 프론트 미확인 흐름 브라우저 점검 (feature/frontend)
 
 - 앞 항목에서 화면만 만든 흐름을 로컬 백엔드와 브라우저로 실행했다. 모두 기대대로 동작했다.
