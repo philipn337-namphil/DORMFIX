@@ -21,7 +21,9 @@ REQUIRED = (
     "docs/development/testing-strategy.md", "docs/development/foundation-validation.md",
     "infra/production/compose.yml", "infra/production/app.env.example",
     "infra/production/migrate.env.example", "infra/production/db/bootstrap-roles.sql",
-    "infra/smoke/compose.prod-smoke.yml", "infra/smoke/init-roles.sh", "scripts/prod-profile-smoke.sh",
+    "infra/smoke/compose.prod-smoke.yml", "scripts/prod-profile-smoke.sh",
+    "infra/production/compose.single-host.yml", "infra/production/db.env.example",
+    "infra/production/release.env.example", "infra/nginx/dormfix-bootstrap.conf.template",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
 )
 FROZEN = (

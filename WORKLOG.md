@@ -1,5 +1,29 @@
 # DormFix 작업 로그
 
+## 2026-11-29 - Phase 7 준비: 단일 EC2 배포 template과 가이드 (ADR-033)
+
+- 사용자 결정: 첫 배포 DB는 EC2 안 PostgreSQL 컨테이너, 도메인은 DuckDNS로 시작하고 나중에 구매, AWS 리소스는 사용자가
+  직접 만들고 Claude는 가이드만. ADR-033(Accepted, Phase 7 한정)으로 기록했다. ADR-010의 RDS 계획은 Phase 8에서 이어간다.
+- 브랜치 `chore/ubuntu-deployment`는 병합 전인 PR #36(`chore/production-migration`) 위에 쌓았다. #36 병합 뒤 PR을 올린다.
+- **Red:** smoke를 먼저 바꿨다. `compose.single-host.yml` overlay를 쓰고, role bootstrap을 가이드와 같은
+  `docker compose exec db psql`(비밀번호는 stdin의 `\set`)로 실행하게 했다 → overlay 파일이 없어 실패.
+- **Green:** `infra/production/compose.single-host.yml`(postgres:17.6-alpine digest 고정, host port 없음, named volume,
+  app·migrate가 db healthy를 기다림, RDS CA mount 제거), `db.env.example`, `release.env.example`(`COMPOSE_FILE`로 두 파일 결합),
+  systemd가 `COMPOSE_FILE`을 쓰도록 변경, `infra/smoke/init-roles.sh` 제거(가이드 절차로 대체).
+- smoke에 백업 확인을 추가하다 `head -c 5`가 파이프를 닫아 `pg_dump`가 SIGPIPE로 끝나고 `pipefail`로 스크립트가 멈추는
+  문제를 만났다. 덤프를 파일로 받은 뒤 확인하도록 고쳤다(`backup.sh`와 같은 방식).
+- Nginx: 첫 인증서 발급용 `dormfix-bootstrap.conf.template` 추가, 본 template에 ACME webroot 경로(갱신용)·IPv6 listen·
+  `server_tokens off` 추가. `nginx:stable-alpine`에서 두 template 모두 `nginx -t` 통과(자체 서명 인증서로 TLS 설정 검증).
+- `infra/production/db/backup.sh`(일일 `pg_dump` custom format, 7개 보관) 추가.
+- 가이드 `docs/operations/phase7-ec2-guide.md`: 비용, 계정 안전장치(MFA·예산 알람), DuckDNS, EC2·보안 그룹·Elastic IP,
+  서버 설정(swap, Docker, Nginx, certbot), 서버에서만 만드는 비밀값, image 전달, role·migration·앱 기동, TLS, systemd 재부팅
+  복구, 백업, 동작 확인, 새 버전 배포·되돌리기, 중지·삭제까지 단계별 확인 기준 포함.
+- 저장소 검사 필수 파일에 새 template 4개를 넣고 제거한 `init-roles.sh`를 뺐다.
+- 검증: `scripts/prod-profile-smoke.sh` 통과(role bootstrap, 미migration 기동 거부, v14, readiness 200, runtime DDL 거부, 백업
+  dump 확인, 잔여 컨테이너·볼륨 0), `COMPOSE_FILE` 결합 config 확인, 단일 호스트 compose config 통과, nginx -t 2건 통과,
+  `check_repository.py`·guard 회귀 테스트 9개 통과, `git diff --check` 통과. Java 변경 없음.
+- 남은 작업: 커밋·PR(#36 병합 후). 사용자가 가이드 1단계부터 실행하고 각 단계 확인 결과를 알려주면 함께 진행한다.
+
 ## 2026-11-29 - Phase 6 운영 migration 실행 방식 구현 (ADR-032)
 
 - 사용자 승인으로 ADR-032를 Accepted로 확정했다(Phase 0 리뷰 4번 해결). open-questions, ADR 색인 갱신.

@@ -9,3 +9,7 @@ Local은 Flyway를 자동 실행하지만 production profile은 auto-migration�
 ## 운영 migration (ADR-032)
 
 Migration은 앱과 같은 commit에서 만든 migration 전용 image(`backend/Dockerfile`의 `migrations` target, Flyway CLI 11.7.2)로 실행한다. 앱은 runtime identity(`dormfix_app`, DML만)로, migration image는 migration identity(`dormfix_migrator`, schema owner)로 접속한다. 두 identity와 필요한 extension은 DB 관리자가 [bootstrap-roles.sql](../../infra/production/db/bootstrap-roles.sql)로 한 번 만든다. Release 순서는 `info` → `validate` → `migrate` → 앱 교체 → readiness → HTTPS smoke이며, migration은 직전 앱 버전도 동작하는 expand/contract 변경만 한 release에 담는다. CI는 `scripts/prod-profile-smoke.sh`로 이 절차를 실제 운영 compose template에 대해 매번 검증한다.
+
+## Phase 7 단일 호스트 (ADR-033)
+
+Phase 7에서는 RDS 대신 같은 EC2의 PostgreSQL 17 컨테이너를 `infra/production/compose.single-host.yml` overlay로 둔다. DB는 host port를 열지 않고, `/etc/dormfix/release.env`의 `COMPOSE_FILE`이 base template과 overlay를 합친다. 도메인은 DuckDNS subdomain, 인증서는 Let's Encrypt webroot(`dormfix-bootstrap.conf.template`으로 첫 발급)다. Phase 8에서 overlay를 빼고 RDS로 옮긴다.

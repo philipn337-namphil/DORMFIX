@@ -8,9 +8,11 @@ Wants=network-online.target
 Type=oneshot
 RemainAfterExit=yes
 WorkingDirectory=/opt/dormfix
+# release.env sets COMPOSE_FILE (single host: compose.yml + compose.single-host.yml), the image
+# references and COMPOSE_PROJECT_NAME. See infra/production/release.env.example.
 EnvironmentFile=/etc/dormfix/release.env
-ExecStart=/usr/bin/docker compose -f /opt/dormfix/infra/production/compose.yml up -d --no-build
-ExecStop=/usr/bin/docker compose -f /opt/dormfix/infra/production/compose.yml stop
+ExecStart=/usr/bin/docker compose up -d --no-build
+ExecStop=/usr/bin/docker compose stop
 TimeoutStartSec=180
 TimeoutStopSec=60
 
