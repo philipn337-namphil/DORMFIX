@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# ADR-032 production-profile smoke. Builds the app and migration images from this commit, runs the
-# real infra/production/compose.yml against a throwaway PostgreSQL, and checks that:
+# ADR-032/ADR-033 production-profile smoke. Builds the app and migration images from this commit,
+# runs the real infra/production/compose.yml with the single-host PostgreSQL overlay, bootstraps the
+# roles exactly as the Phase 7 guide does, and checks that:
 #   1. the prod-profile app refuses to start on an unmigrated database,
 #   2. the migration image validates and migrates with the migration identity,
 #   3. the prod-profile app then becomes ready with the runtime identity,
@@ -25,6 +26,7 @@ trap cleanup EXIT
 
 compose() {
   docker compose -p "$PROJECT" -f "$ROOT/infra/production/compose.yml" \
+    -f "$ROOT/infra/production/compose.single-host.yml" \
     -f "$ROOT/infra/smoke/compose.prod-smoke.yml" "$@"
 }
 
@@ -38,6 +40,11 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$SMOKE_DIR/ke
 openssl pkcs8 -topk8 -nocrypt -in "$SMOKE_DIR/key.pem" -outform DER -out "$SMOKE_DIR/key.der"
 openssl rsa -in "$SMOKE_DIR/key.pem" -pubout -outform DER -out "$SMOKE_DIR/pub.der" 2>/dev/null
 
+cat > "$SMOKE_DIR/db.env" <<ENV
+POSTGRES_DB=dormfix
+POSTGRES_USER=dormfix_admin
+POSTGRES_PASSWORD=$SMOKE_ADMIN_PASSWORD
+ENV
 cat > "$SMOKE_DIR/app.env" <<ENV
 DB_URL=jdbc:postgresql://db:5432/dormfix
 DB_USERNAME=dormfix_app
@@ -60,8 +67,15 @@ docker build -q -t "dormfix-app:$TAG" "$ROOT/backend" >/dev/null
 docker build -q --target migrations -t "dormfix-migrations:$TAG" "$ROOT/backend" >/dev/null
 export DORMFIX_IMAGE="dormfix-app:$TAG" DORMFIX_MIGRATIONS_IMAGE="dormfix-migrations:$TAG"
 
-echo "== start database with production roles"
+echo "== start database and bootstrap roles as the guide does"
 compose up -d --wait db
+# Passwords go in through stdin as psql variables, never on a command line.
+{
+  printf "\\set migrator_password '%s'\n" "$SMOKE_MIGRATOR_PASSWORD"
+  printf "\\set app_password '%s'\n" "$SMOKE_APP_PASSWORD"
+  cat "$ROOT/infra/production/db/bootstrap-roles.sql"
+} | compose exec -T db psql -v ON_ERROR_STOP=1 -U dormfix_admin -d dormfix -q -f - >/dev/null
+echo "ok: roles bootstrapped"
 
 echo "== prod-profile app must refuse an unmigrated database"
 if timeout 180 compose run --rm -T --no-deps app >"$SMOKE_DIR/unmigrated.log" 2>&1; then
@@ -74,7 +88,7 @@ echo "== migrate with the migration identity"
 compose --profile migrate run --rm -T migrate info >/dev/null
 compose --profile migrate run --rm -T migrate validate
 compose --profile migrate run --rm -T migrate migrate
-VERSION="$(compose exec -T db psql -U smoke_admin -d dormfix -tAc \
+VERSION="$(compose exec -T db psql -U dormfix_admin -d dormfix -tAc \
   "select max(version::int) from flyway_schema_history where success")"
 echo "ok: schema version $VERSION"
 
@@ -90,5 +104,15 @@ if compose exec -T -e PGPASSWORD="$SMOKE_APP_PASSWORD" db psql -h 127.0.0.1 -U d
   exit 1
 fi
 echo "ok: runtime identity has no DDL"
+
+echo "== backup command from infra/production/db/backup.sh produces a custom-format dump"
+compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --format=custom' \
+  > "$SMOKE_DIR/backup.dump"
+MAGIC="$(head -c 5 "$SMOKE_DIR/backup.dump")"
+if [ "$MAGIC" != "PGDMP" ]; then
+  echo "FAIL: backup did not produce a pg_dump custom archive" >&2
+  exit 1
+fi
+echo "ok: backup dump readable"
 
 echo "PROD PROFILE SMOKE PASSED"

@@ -1,0 +1,17 @@
+# Phase 7 first-run only (ADR-033): HTTP server that answers the Let's Encrypt webroot challenge
+# before any certificate exists. Replace REPLACE_DOMAIN, obtain the certificate with
+#   sudo certbot certonly --webroot -w /var/www/certbot -d REPLACE_DOMAIN
+# then replace this file with dormfix.conf.template.
+server {
+    listen 80;
+    listen [::]:80;
+    server_name REPLACE_DOMAIN;
+    server_tokens off;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 404;
+    }
+}

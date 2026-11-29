@@ -1,0 +1,37 @@
+# ADR-033 Phase 7 overlay: PostgreSQL 17 on the same EC2 instead of RDS. Use together with
+# compose.yml, e.g. COMPOSE_FILE=compose.yml:compose.single-host.yml in /etc/dormfix/release.env.
+# Phase 8 (RDS) drops this file and switches the env files back to the RDS URL.
+services:
+  db:
+    image: postgres:17.6-alpine@sha256:ef257d85f76e48da1c64832459b59fcaba1a4dac97bf5d7450c77753542eee94
+    env_file:
+      - /etc/dormfix/db.env
+    # No host port: only app and migrate reach the database over the internal compose network.
+    volumes:
+      - dormfix_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+  app:
+    # No RDS CA on a single host; the database connection stays inside the compose network.
+    volumes: !reset []
+    depends_on:
+      db:
+        condition: service_healthy
+  migrate:
+    volumes: !reset []
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  dormfix_pgdata:

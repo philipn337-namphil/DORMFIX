@@ -1,12 +1,24 @@
-# Install only after replacing hostname and creating real TLS certificates.
+# Install only after replacing hostname and creating real TLS certificates
+# (first run: dormfix-bootstrap.conf.template, ADR-033).
 server {
     listen 80;
+    listen [::]:80;
     server_name REPLACE_DOMAIN;
-    return 301 https://$host$request_uri;
+    server_tokens off;
+
+    # Certificate renewal keeps answering the webroot challenge over HTTP.
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+    location / {
+        return 301 https://$host$request_uri;
+    }
 }
 server {
     listen 443 ssl;
+    listen [::]:443 ssl;
     server_name REPLACE_DOMAIN;
+    server_tokens off;
     ssl_certificate /etc/letsencrypt/live/REPLACE_DOMAIN/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/REPLACE_DOMAIN/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
