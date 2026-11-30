@@ -1,5 +1,16 @@
 # DormFix 작업 로그
 
+## 2026-11-30 - README를 현재 완료 상태로 갱신
+
+- PR #24·#33~#37 병합 뒤의 상태를 메인 README에 반영했다. 한 줄 소개에 웹 클라이언트 추가, 진행 현황에서 Phase 6
+  설명 구체화와 Phase 7 "템플릿·가이드 완료, 실제 배포 대기", 웹 클라이언트 병행 행 추가. 구현 기능에 에러 응답,
+  웹 클라이언트 화면 표, 운영·배포 준비 표(ADR-032·033) 추가. 기술 스택에 Gradle 9.9.2, 프론트 스택, 운영 profile smoke,
+  Dependabot, 배포 단계 반영. 검증 명령에 guard 회귀 테스트와 운영 profile smoke, 새 "배포" 절(Phase 7 가이드 링크),
+  저장소 구조의 frontend·infra·scripts 설명, 보안 원칙(서버 생성 비밀값, 앱 DB 계정 DML만) 갱신.
+- `frontend/README.md`로 링크를 걸었다가 guard 회귀 테스트(`test_baseline_passes`)가 깨진 링크로 실패해 경로 표기로 바꿨다.
+  guard 테스트의 임시 복사본에는 필수 파일과 `docs/`만 들어간다.
+- 검증: `check_repository.py`, guard 회귀 테스트 9개, `git diff --check` 통과. 코드 변경 없음.
+
 ## 2026-11-29 - Phase 7 준비: 단일 EC2 배포 template과 가이드 (ADR-033)
 
 - 사용자 결정: 첫 배포 DB는 EC2 안 PostgreSQL 컨테이너, 도메인은 DuckDNS로 시작하고 나중에 구매, AWS 리소스는 사용자가

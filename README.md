@@ -1,6 +1,6 @@
 # DormFix
 
-> 기숙사 시설 고장을 **신고 → 배정 → 방문 → 수리 → 확인**까지 한 흐름으로 관리하는 백엔드 서비스
+> 기숙사 시설 고장을 **신고 → 배정 → 방문 → 수리 → 확인**까지 한 흐름으로 관리하는 서비스 (Spring Boot 백엔드 + React 웹 클라이언트)
 
 DormFix는 대학 기숙사의 객실·공용시설 고장을 다루는 유지보수 workflow 플랫폼입니다. 입주자는 고장을
 신고하고 진행 상황을 확인하며, 관리자는 신고를 분류·배정하고, 작업자는 방문 일정을 잡고 수리합니다.
@@ -41,12 +41,14 @@ flowchart LR
 | 2 | 구조 데이터: 기숙사·건물·공간·시설·카테고리, 거주 | ✅ 완료 |
 | 3–4 | 신고 핵심: 생성·조회, 배정, 상태 전이, 낙관적 잠금 | ✅ 완료 |
 | 5 | Workflow 완성: 방문, 작업 기록, 댓글, 첨부, 이력, 알림, 관리자 조회·대시보드 | ✅ 완료 |
-| 6 | Docker 통합 정리와 운영 migration 실행 방식 | ✅ 완료 |
-| 7 | AWS EC2 전통 배포 | 🔶 진행 중 (가이드 준비 완료) |
+| 6 | 운영 준비: error 응답 표준화, 운영 migration 실행 방식, 운영 profile smoke를 CI gate로 | ✅ 완료 |
+| 7 | AWS EC2 전통 배포: 단일 EC2 + PostgreSQL 컨테이너 + DuckDNS·Let's Encrypt | 🔶 템플릿·가이드 완료, 실제 배포 대기 |
 | 8 | RDS·S3·IAM·CloudWatch 연동, 실제 S3 adapter | ⏳ 예정 |
 | 9 | CI/CD (main 병합 → 이미지 → 배포 → health check → 롤백) | ⏳ CI만 있음 |
 | 10 | 운영 안정화: 백업 복구 연습, 부하·보안 테스트, 지표 기록 | ⏳ 예정 |
 | 11 | 서버리스 마이그레이션 (착수 전 ADR 승인 필요) | ⏳ 예정 |
+
+| 병행 | 웹 클라이언트: 거주자·작업자·관리자 역할별 화면 (바이브코딩) | 🔶 핵심 흐름 동작, 다듬는 중 |
 
 단계별 범위와 완료 기준은 [roadmap](docs/development/roadmap.md)에 있습니다.
 
@@ -102,17 +104,41 @@ stateDiagram-v2
 | 이력 | 신고별 RequestHistory 조회, 상태 전이 사유 보관 |
 | 알림 | 명령 커밋 뒤 이벤트로 생성되는 알림, 목록·읽음·전체 읽음·안 읽은 개수 |
 | 관리자 | 사용자 조회(작업자 목록, 입주자 정확 email 조회), 상태·우선순위별 대시보드 요약 |
+| 에러 응답 | 모든 오류가 원래 status와 표준 본문(`code`, `traceId`, `fieldErrors`)으로 응답, 405·415 등 protocol 오류도 구분 |
+
+### 웹 클라이언트 (`frontend/`)
+
+한 앱에 로그인하면 역할에 맞는 화면으로 들어갑니다. 백엔드 API를 그대로 쓰고, API에 없는 기능은 화면에서
+우회하지 않습니다.
+
+| 역할 | 화면 |
+|---|---|
+| 거주자 | 홈, 고장 신고, 신고 내역·상세(수리 확인·다시 요청) |
+| 작업자 | 오늘의 작업, 작업 상세(시작·보류·재개·해결, 방문 일정·완료·출입 불가·취소, 작업 기록, 내부 메모), 지난 작업 |
+| 관리자 | 대시보드, 신고 큐, 상세 패널(배정·재배정·반려·중복·종료·재요청) |
+| 공통 | 알림 |
+
+### 운영·배포 준비
+
+| 영역 | 내용 |
+|---|---|
+| 운영 migration | 앱과 같은 commit의 Flyway CLI 전용 image로 `info → validate → migrate` 후 앱 교체 ([ADR-032](docs/adr/ADR-032-production-migration-execution.md)) |
+| DB 계정 분리 | migration 계정(DDL)과 앱 계정(데이터 읽기·쓰기만)을 나누고, 앱 계정에 DDL이 없음을 CI가 매번 확인 |
+| 운영 profile smoke | 실제 운영 Compose 템플릿으로 미migration 기동 거부 → migration → readiness → 백업까지 CI에서 검증 |
+| 단일 EC2 템플릿 | PostgreSQL 컨테이너 overlay, Nginx(첫 인증서 발급·갱신), systemd 재부팅 복구, 일일 `pg_dump` 백업 ([ADR-033](docs/adr/ADR-033-phase7-single-host-deployment.md)) |
 
 ## 기술 스택
 
 | 영역 | 사용 기술 |
 |---|---|
 | 언어·프레임워크 | Java 21, Spring Boot 3.5, Spring Security(OAuth2 Resource Server, RS256 JWT), Spring Data JPA |
-| 데이터 | PostgreSQL 17, Flyway (V1~V14) |
+| 데이터 | PostgreSQL 17, Flyway (V1~V14, 운영은 Flyway CLI 11.7.2 migration image) |
 | 테스트·품질 | JUnit 5, Testcontainers, ArchUnit, Checkstyle, 저장소 계약 검사 스크립트 |
+| 빌드 | Gradle 9.9.2 wrapper(체크섬 고정) |
+| 웹 클라이언트 | React 19, Vite, TypeScript, Tailwind CSS v4, TanStack Query |
 | 런타임 | Docker, Docker Compose |
-| CI | GitHub Actions (Java 검사 + PostgreSQL 통합 테스트, Docker 빌드 + local-stack smoke) |
-| 배포 목표 | AWS EC2 Ubuntu + Nginx → RDS·S3·IAM·CloudWatch → 서버리스 (계획) |
+| CI | GitHub Actions (Java 검사 + PostgreSQL 통합 테스트, Docker 빌드 + local-stack smoke + 운영 profile smoke), Dependabot(메이저 기준선 업데이트 제외) |
+| 배포 | Phase 7: AWS EC2 Ubuntu + Nginx + PostgreSQL 컨테이너 + DuckDNS·Let's Encrypt → Phase 8: RDS·S3·IAM·CloudWatch → Phase 11: 서버리스 |
 
 ## 아키텍처 원칙
 
@@ -170,17 +196,28 @@ PostgreSQL은 persistent volume과 loopback 5432, 애플리케이션은 loopback
 때 Flyway가 migration을 실행합니다. 종료는 `docker compose down`이며 데이터는 남습니다. 평소에는
 `down -v`를 쓰지 않습니다.
 
+웹 클라이언트까지 띄우려면 `frontend/README.md`의 빠른 시작(로컬 seed 데이터 포함)을 따릅니다.
+
 ## 검증
 
 ```sh
 python3 scripts/check_repository.py
+python3 -m unittest discover -s scripts -p 'test_*.py'
 cd backend
 ./gradlew check bootJar
 ./gradlew integrationTest
+cd ..
+bash scripts/prod-profile-smoke.sh
 ```
 
-`integrationTest`는 Docker가 필요하며, Docker가 없으면 건너뛰지 않고 실패합니다. CI도 같은 검사를
-필수 병합 조건으로 돌립니다.
+`integrationTest`와 운영 profile smoke는 Docker가 필요하며, Docker가 없으면 건너뛰지 않고 실패합니다. CI도
+같은 검사를 필수 병합 조건으로 돌립니다.
+
+## 배포
+
+Phase 7은 사용자가 AWS 리소스를 직접 만들며 진행합니다. 단계별 실행 순서와 확인 기준, 새 버전 배포와 되돌리기,
+비용 관리와 정리 방법은 [Phase 7 EC2 가이드](docs/operations/phase7-ec2-guide.md)에 있습니다. 배포 구조는
+[deployment architecture](docs/architecture/deployment.md), 되돌리기 원칙은 [rollback](docs/operations/rollback.md)을 봅니다.
 
 ## 저장소 구조
 
@@ -190,9 +227,9 @@ cd backend
 | `docs/product/` | Frozen API·ERD·권한·상태 명세 |
 | `docs/architecture/`, `docs/adr/` | 아키텍처 결정과 ADR, 미해결 질문 기록 |
 | `docs/development/`, `docs/operations/` | 로드맵, 작업 규칙, 테스트 전략, 배포·롤백 runbook |
-| `infra/` | 운영용 Compose, Nginx, systemd 템플릿 (아직 배포하지 않음) |
-| `frontend/` | 보류 중인 최소 client 경계 |
-| `scripts/` | 저장소 계약 검사 |
+| `frontend/` | React 웹 클라이언트, 로컬 개발용 override와 seed |
+| `infra/` | 운영 Compose(+ 단일 EC2 overlay, migrate service), Nginx, systemd, DB role·백업 스크립트, smoke overlay |
+| `scripts/` | 저장소 계약 검사와 회귀 테스트, 운영 profile smoke |
 | `.github/` | CI, Dependabot, PR 템플릿 |
 | `AGENTS.md` | 엔지니어링 규칙과 필수 게이트 |
 
@@ -202,7 +239,8 @@ cd backend
 
 - 비밀값은 환경 변수나 secret store에만 둡니다. 비밀번호, 토큰, 출입 동의, 직원 전용 댓글, presigned URL은
   로그에 남기지 않습니다.
-- 운영 템플릿에는 실제 도메인, 리전, ARN, 자격 증명이 없습니다. 실제 AWS 리소스는 각 단계에서 명시적으로
-  승인한 뒤에만 만듭니다.
+- 운영 템플릿에는 실제 도메인, 리전, ARN, 자격 증명이 없습니다. AWS 리소스는 사용자가 가이드를 따라 직접 만들고,
+  운영 비밀값은 서버의 `/etc/dormfix`(mode 0600)에서만 생성합니다.
+- 앱 DB 계정은 데이터 읽기·쓰기만 할 수 있고, 운영 DB는 host port를 열지 않습니다.
 - 에러 응답은 고정된 400/401/403/404/409 의미와 표준 본문(`code`, `traceId`, `fieldErrors`)을 따르고 내부
   예외를 노출하지 않습니다.
