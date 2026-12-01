@@ -488,7 +488,7 @@ Every path acts on the authenticated caller's own notifications only and has no 
 
 ### Structure administration
 
-All structure-management paths use the `/admin` prefix. These endpoints are part of the frozen contract but are not implemented yet.
+All structure-management paths use the `/admin` prefix. These endpoints are implemented under ADR-015 through ADR-018.
 
 | Method | Path | Request DTO | Role |
 |---|---|---|---|

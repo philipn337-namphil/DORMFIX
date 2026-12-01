@@ -1,5 +1,20 @@
 # DormFix 작업 로그
 
+## 2026-12-01 - 정리 작업: 저장소 검사 제외 규칙, 명세 문구
+
+- **저장소 검사(`scripts/check_repository.py`)**, TDD:
+  - Red: 회귀 테스트 3개를 먼저 썼다. `frontend/node_modules`·`frontend/dist`의 Markdown이 깨진 링크로 잡히는 문제와,
+    checkout이 `context` 폴더 아래에 있으면 Markdown 검사 전체가 생략되는 문제(Phase 0 리뷰 8번, 절대 경로의
+    `path.parts`를 봤기 때문)를 재현했다(2 fail). `docs/context/` 제외 유지 테스트는 처음부터 통과.
+  - Green: `IGNORED`에 `node_modules`, `dist`를 추가하고, 과거 자료 제외를 저장소 기준 상대 경로의
+    `docs/context`로만 판단하게 했다. 테스트 준비 코드의 같은 패턴도 맞췄다. 회귀 테스트 12개 통과.
+  - 실제 `node_modules`가 있는 프론트 worktree에서 이전 검사 102건 → 새 검사 4건(그 worktree가 PR #37 이전이라 새 infra
+    파일이 없는 것뿐)으로 줄었다.
+- **명세 문구:** `api-spec-v1.md` 구조 관리 절의 "not implemented yet"을 "ADR-015~018로 구현됨"으로 고쳤다(프론트 세션이 찾은 공백).
+  계약 내용은 바뀌지 않았고 baseline hash만 갱신했다.
+- 검증: `check_repository.py`, guard 회귀 테스트 12개, `git diff --check` 통과. Java·infra 변경 없음.
+- 남은 정리(사용자 결정 필요): 병합된 원격 기능 브랜치 정리, `chore/dockerhub-publish` 처리.
+
 ## 2026-11-30 - README를 현재 완료 상태로 갱신
 
 - PR #24·#33~#37 병합 뒤의 상태를 메인 README에 반영했다. 한 줄 소개에 웹 클라이언트 추가, 진행 현황에서 Phase 6

@@ -18,7 +18,7 @@ class RepositoryGuardTest(unittest.TestCase):
         self.root = Path(self.temporary.name)
         names = set(REQUIRED) | set(FROZEN) | {"docs/product/frozen-baseline.sha256.json"}
         names.update(str(p.relative_to(ROOT)) for p in (ROOT / "docs").rglob("*.md")
-                     if "context" not in p.parts)
+                     if p.relative_to(ROOT).parts[:2] != ("docs", "context"))
         for name in names:
             source = ROOT / name
             target = self.root / name
@@ -66,6 +66,26 @@ class RepositoryGuardTest(unittest.TestCase):
     def test_production_migration_template_is_required(self):
         (self.root / "infra/production/migrate.env.example").unlink()
         self.assertTrue(any("migrate.env.example" in error for error in check(self.root)))
+
+    def test_dependency_and_build_output_markdown_is_ignored(self):
+        for folder in ("frontend/node_modules/some-package", "frontend/dist"):
+            target = self.root / folder / "README.md"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("[vendored](does-not-exist.md)\n", encoding="utf-8")
+        self.assertEqual([], check(self.root))
+
+    def test_links_are_checked_even_when_the_checkout_lives_under_a_context_folder(self):
+        nested = self.root.parent / (self.root.name + "-outer") / "context" / "repo"
+        shutil.copytree(self.root, nested)
+        self.addCleanup(shutil.rmtree, nested.parent.parent, True)
+        (nested / "README.md").write_text("[missing](absent.md)\n", encoding="utf-8")
+        self.assertTrue(any("Broken relative link" in error for error in check(nested)))
+
+    def test_historical_context_docs_are_still_skipped(self):
+        target = self.root / "docs/context/old.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("[gone](nowhere.md)\n", encoding="utf-8")
+        self.assertEqual([], check(self.root))
 
     def test_wrapper_tampering_is_rejected(self):
         (self.root / "backend/gradle/wrapper/gradle-wrapper.jar").write_bytes(b"not the wrapper")
