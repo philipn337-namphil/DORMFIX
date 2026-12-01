@@ -1,5 +1,15 @@
 # DormFix 작업 로그
 
+## 2026-12-01 - 병합된 브랜치 정리, 그림 갱신 루프 수정
+
+- PR #38 병합 뒤 브랜치 그림을 갱신해 `main`에 직접 push했다(`2d8d21d`).
+- 사용자 허락("병합된 것만 삭제")으로 `origin/main`에 들어간 것을 하나씩 확인한 뒤 원격 브랜치 19개와 로컬 브랜치 19개를 지웠다.
+  남긴 것: `main`, `chore/foundation`(초기 기준선), `chore/dockerhub-publish`(미병합), 다른 세션 worktree가 쓰는
+  `feature/frontend`·`claude/*`, 현재 작업 브랜치. 원격 `feature/frontend`는 병합된 상태라 지웠고 프론트 세션의 로컬 브랜치는 그대로다.
+- 그림 갱신 커밋이 `main`에 들어가면 그 커밋이 새 행이 되어 갱신이 끝나지 않는 문제를 찾았다. TDD로 테스트를 먼저 쓰고(Red) script가
+  `docs: refresh the branch history graph`로 시작하는 직접 커밋을 건너뛰게 했다. 갱신 후 그림이 이미 push된 것과 같음을 확인.
+- 검증: guard·그림 회귀 테스트 18개, `check_repository.py`, `git diff --check` 통과.
+
 ## 2026-12-01 - README에 브랜치·PR 히스토리 그림 추가
 
 - 사용자 요청: vertical slice 브랜치와 PR로 개발했다는 증거로 브랜치 히스토리 그림을 README에 넣고, 병합할 때마다 갱신한다.

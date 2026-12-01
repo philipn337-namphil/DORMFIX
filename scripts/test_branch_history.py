@@ -58,6 +58,14 @@ class BranchHistoryRowsTest(unittest.TestCase):
 
         self.assertEqual(["Phase 0", "Phase 1-2"], [row.phase for row in rows])
 
+    def test_graph_refresh_commits_are_left_out_so_refreshing_does_not_change_the_graph(self):
+        rows = build_rows([
+            merge("a", "2026-12-01", 38, "chore/repo-cleanup", "chore: tidy"),
+            direct("b", "2026-12-01", "docs: refresh the branch history graph after PR #38"),
+        ], {})
+
+        self.assertEqual(["chore/repo-cleanup"], [row.branch for row in rows])
+
     def test_rendered_svg_is_self_contained_and_escapes_text(self):
         rows = build_rows([direct("a", "2026-09-11", "docs: <script> & more")], {})
 

@@ -29,6 +29,9 @@ PHASES = {
     "#37": "Phase 7 · 배포 준비",
 }
 
+# Commits that only refresh this graph are left out, otherwise every refresh would add a row
+# and need another refresh. Use this subject prefix for those commits.
+REFRESH_PREFIX = "docs: refresh the branch history graph"
 MERGE = re.compile(r"^Merge pull request #(\d+) from [^/]+/(.+)$")
 PREFIX = re.compile(r"^[a-z]+(\([^)]*\))?!?:\s*")
 COLORS = {"feat": "#7F77DD", "chore": "#1D9E75", "bot": "#888780", "direct": "#BA7517",
@@ -69,6 +72,8 @@ def _strip_prefix(text):
 def build_rows(commits, phases):
     rows = []
     for commit in commits:
+        if not commit.is_merge and commit.subject.startswith(REFRESH_PREFIX):
+            continue
         date = commit.date[5:]
         match = MERGE.match(commit.subject) if commit.is_merge else None
         if match:
