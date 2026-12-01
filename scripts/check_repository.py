@@ -26,6 +26,7 @@ REQUIRED = (
     "infra/smoke/compose.prod-smoke.yml", "scripts/prod-profile-smoke.sh",
     "infra/production/compose.single-host.yml", "infra/production/db.env.example",
     "infra/production/release.env.example", "infra/nginx/dormfix-bootstrap.conf.template",
+    "scripts/branch_history.py", "docs/assets/branch-history.svg",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
 )
 FROZEN = (
