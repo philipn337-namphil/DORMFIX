@@ -52,6 +52,14 @@ flowchart LR
 
 단계별 범위와 완료 기준은 [roadmap](docs/development/roadmap.md)에 있습니다.
 
+## 개발 히스토리: 브랜치와 PR
+
+기능은 하나씩 vertical slice 브랜치(`feature/<use-case>`)에서 API부터 migration, 테스트, 문서까지 끝낸 뒤
+PR로 `main`에 병합했습니다. 인프라와 수정은 `chore/`, `fix/` 브랜치를 씁니다. 아래 그림은 `main`의 실제 git
+히스토리에서 만들며, 병합할 때마다 `python3 scripts/branch_history.py`로 갱신합니다.
+
+![DormFix 브랜치와 PR 병합 히스토리](docs/assets/branch-history.svg)
+
 ## 핵심 workflow
 
 신고 상태는 이름 있는 명령(command)으로만 바뀝니다. 상태를 직접 지정하는 API는 없고, `SUPER_ADMIN`도

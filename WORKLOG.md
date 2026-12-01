@@ -1,5 +1,35 @@
 # DormFix 작업 로그
 
+## 2026-12-01 - README에 브랜치·PR 히스토리 그림 추가
+
+- 사용자 요청: vertical slice 브랜치와 PR로 개발했다는 증거로 브랜치 히스토리 그림을 README에 넣고, 병합할 때마다 갱신한다.
+  병합된 브랜치 삭제는 그 뒤 사용자 허락을 받고 한다.
+- GitHub README는 JavaScript를 실행하지 않으므로, git 히스토리에서 정적 SVG를 만드는 `scripts/branch_history.py`(표준 라이브러리만)를
+  추가했다. `origin/main`의 first-parent 히스토리에서 PR 병합은 브랜치 행(번호, 제목), 직접 커밋은 main 위 점, 같은 날 연속된
+  Dependabot 병합은 한 행으로 묶고, 아직 병합되지 않은 원격 브랜치는 점선으로 표시한다. phase 머리글은 `PHASES`로 지정한다.
+  다크 모드는 SVG 안의 `prefers-color-scheme`로 처리한다. PR 제목은 병합 커밋 본문에서 읽어 네트워크가 필요 없다.
+- TDD: `scripts/test_branch_history.py` 5개를 먼저 썼다(Red: 모듈 없음) → 구현 후 통과. 첫 실행에서 `git branch --format`이 `%x1f`를
+  지원하지 않아 실패해 `for-each-ref`로 바꿨다.
+- `docs/assets/branch-history.svg` 생성(25행 + 미병합 1개), README에 "개발 히스토리" 절 추가, `git-workflow.md`에 병합 후 갱신 규칙,
+  저장소 검사 필수 파일에 script와 SVG 추가(guard 테스트 복사본에 이미지가 있어야 README 링크 검사가 통과한다).
+- 검증: SVG XML 파싱, `check_repository.py`, guard·그림 회귀 테스트 17개, `git diff --check` 통과.
+- 남은 일: 이 PR이 병합되면 그 병합까지 포함해 그림을 다시 만든다. 그 뒤 병합된 원격 브랜치 정리는 사용자 허락 후.
+
+## 2026-12-01 - 정리 작업: 저장소 검사 제외 규칙, 명세 문구
+
+- **저장소 검사(`scripts/check_repository.py`)**, TDD:
+  - Red: 회귀 테스트 3개를 먼저 썼다. `frontend/node_modules`·`frontend/dist`의 Markdown이 깨진 링크로 잡히는 문제와,
+    checkout이 `context` 폴더 아래에 있으면 Markdown 검사 전체가 생략되는 문제(Phase 0 리뷰 8번, 절대 경로의
+    `path.parts`를 봤기 때문)를 재현했다(2 fail). `docs/context/` 제외 유지 테스트는 처음부터 통과.
+  - Green: `IGNORED`에 `node_modules`, `dist`를 추가하고, 과거 자료 제외를 저장소 기준 상대 경로의
+    `docs/context`로만 판단하게 했다. 테스트 준비 코드의 같은 패턴도 맞췄다. 회귀 테스트 12개 통과.
+  - 실제 `node_modules`가 있는 프론트 worktree에서 이전 검사 102건 → 새 검사 4건(그 worktree가 PR #37 이전이라 새 infra
+    파일이 없는 것뿐)으로 줄었다.
+- **명세 문구:** `api-spec-v1.md` 구조 관리 절의 "not implemented yet"을 "ADR-015~018로 구현됨"으로 고쳤다(프론트 세션이 찾은 공백).
+  계약 내용은 바뀌지 않았고 baseline hash만 갱신했다.
+- 검증: `check_repository.py`, guard 회귀 테스트 12개, `git diff --check` 통과. Java·infra 변경 없음.
+- 남은 정리(사용자 결정 필요): 병합된 원격 기능 브랜치 정리, `chore/dockerhub-publish` 처리.
+
 ## 2026-11-30 - README를 현재 완료 상태로 갱신
 
 - PR #24·#33~#37 병합 뒤의 상태를 메인 README에 반영했다. 한 줄 소개에 웹 클라이언트 추가, 진행 현황에서 Phase 6

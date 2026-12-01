@@ -8,7 +8,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-IGNORED = {".git", ".tools", ".gradle", "build", "__pycache__"}
+# Dependency and build output folders are never project documents (node_modules, dist).
+IGNORED = {".git", ".tools", ".gradle", "build", "__pycache__", "node_modules", "dist"}
+HISTORICAL = ("docs", "context")
 REQUIRED = (
     "AGENTS.md", "README.md", "backend/AGENTS.md", "docs/AGENTS.md", "infra/AGENTS.md",
     "backend/build.gradle", "backend/settings.gradle", "backend/gradlew", "backend/gradlew.bat",
@@ -24,6 +26,7 @@ REQUIRED = (
     "infra/smoke/compose.prod-smoke.yml", "scripts/prod-profile-smoke.sh",
     "infra/production/compose.single-host.yml", "infra/production/db.env.example",
     "infra/production/release.env.example", "infra/nginx/dormfix-bootstrap.conf.template",
+    "scripts/branch_history.py", "docs/assets/branch-history.svg",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
 )
 FROZEN = (
@@ -60,7 +63,10 @@ def check(root=ROOT):
         errors.append(f"Cannot read frozen manifest: {error}")
 
     for path in root.rglob("*.md"):
-        if any(part in IGNORED for part in path.relative_to(root).parts) or "context" in path.parts:
+        relative = path.relative_to(root).parts
+        # Only the repository's own docs/context is historical; an absolute path that merely
+        # contains a folder named "context" must not switch the whole check off.
+        if any(part in IGNORED for part in relative) or relative[:2] == HISTORICAL:
             continue
         content = path.read_text(encoding="utf-8")
         for target in re.findall(r"\[[^\]]*\]\(([^)]+)\)", content):
