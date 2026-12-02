@@ -13,7 +13,7 @@
 | 4 | 배정 / 상태전이 | 완료 (Phase 3 workflow 슬라이스에 포함, PR #18) |
 | 5 | Workflow 완성 | 완료. Visit, WorkLog, metadata PATCH, Comment, Attachment metadata, History(ADR-028), Notification·domain event(ADR-029), 관리자 사용자 조회·대시보드(ADR-030) |
 | 6 | Docker 통합·운영 준비 | 완료. 운영 migration 실행 방식(ADR-032), 운영 profile smoke가 CI gate, error dispatch 수정(ADR-031) |
-| 7 | 전통 AWS 배포 (EC2) | 진행 중. 단일 EC2 + PostgreSQL 컨테이너 + DuckDNS(ADR-033), 사용자가 [가이드](../operations/phase7-ec2-guide.md)대로 직접 생성 |
+| 7 | 전통 AWS 배포 (EC2) | 완료(2026-12-02). 단일 EC2 + PostgreSQL 컨테이너 + DuckDNS·Let's Encrypt(ADR-033), 사용자가 [가이드](../operations/phase7-ec2-guide.md)대로 직접 생성. HTTPS·재부팅 복구·백업 확인 |
 | 8 | AWS managed service 연동 | 예정 |
 | 9 | CI/CD | 예정. CI는 있음, CD 없음 |
 | 10 | Production hardening | 예정 |
