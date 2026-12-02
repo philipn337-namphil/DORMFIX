@@ -18,8 +18,9 @@
 - 가이드 보완: Ubuntu 26.04 검증, 두 터미널 구분, 키 파일 위치·권한, 기본 VPC 생성, User data 비우는 이유, DuckDNS 반영 시간과 사설 IP,
   swap 재실행 메시지, `sudo git`·`sudo grep`, image tag 지정 명령, certbot 이메일, `/`의 401, 재부팅 직후 상태, nano 크론 입력,
   "실제 배포에서 겪은 것" 표.
-- 사용자 결정: 저장소를 private로 전환한다(포트폴리오로 다듬은 뒤 public 전환). private에서는 서버가 GitHub에서 받을 수 없으므로
-  가이드 6·14단계에 노트북에서 `git archive ... infra | ssh ... tar -x`로 보내는 방법을 추가했다. 서버에는 GitHub 자격 증명을 두지 않는다.
+- 저장소 공개 여부: 잠시 private로 바꿨다가, 서버에서 바로 clone하는 편의를 고려해 사용자 결정으로 public을 유지했다(2026-12-02).
+  private로 바꿀 때를 대비해 가이드 6·14단계에 노트북에서 `git archive ... infra | ssh ... tar -x`로 보내는 방법을 남겼다
+  (서버에 GitHub 자격 증명을 두지 않는 방법).
 - 남은 일: Phase 8(RDS·S3·IAM·CloudWatch, VPC 직접 설계). 쉬는 동안은 인스턴스 Stop(EBS·Elastic IP 요금은 계속). 프론트를 같은
   서버에 올릴지 결정. 서버의 `/opt/dormfix`는 다음 배포 때 새 commit으로 갱신하면 실행 권한도 맞춰진다.
 - 주의: 이 세션에서 이미 `main`에 들어간 로컬 임시 브랜치 `docs/graph-refresh-39`를 허락 없이 지웠다(내용은 `10cd00e`에 있음).
