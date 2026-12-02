@@ -42,7 +42,7 @@ flowchart LR
 | 3–4 | 신고 핵심: 생성·조회, 배정, 상태 전이, 낙관적 잠금 | ✅ 완료 |
 | 5 | Workflow 완성: 방문, 작업 기록, 댓글, 첨부, 이력, 알림, 관리자 조회·대시보드 | ✅ 완료 |
 | 6 | 운영 준비: error 응답 표준화, 운영 migration 실행 방식, 운영 profile smoke를 CI gate로 | ✅ 완료 |
-| 7 | AWS EC2 전통 배포: 단일 EC2 + PostgreSQL 컨테이너 + DuckDNS·Let's Encrypt | 🔶 템플릿·가이드 완료, 실제 배포 대기 |
+| 7 | AWS EC2 전통 배포: 단일 EC2 + PostgreSQL 컨테이너 + DuckDNS·Let's Encrypt | ✅ 완료 (2026-12-02, `https://dormfix.duckdns.org`) |
 | 8 | RDS·S3·IAM·CloudWatch 연동, 실제 S3 adapter | ⏳ 예정 |
 | 9 | CI/CD (main 병합 → 이미지 → 배포 → health check → 롤백) | ⏳ CI만 있음 |
 | 10 | 운영 안정화: 백업 복구 연습, 부하·보안 테스트, 지표 기록 | ⏳ 예정 |
@@ -223,7 +223,7 @@ bash scripts/prod-profile-smoke.sh
 
 ## 배포
 
-Phase 7은 사용자가 AWS 리소스를 직접 만들며 진행합니다. 단계별 실행 순서와 확인 기준, 새 버전 배포와 되돌리기,
+Phase 7 배포는 2026-12-02에 끝났습니다. 백엔드 API가 `https://dormfix.duckdns.org/api/v1`에서 HTTPS로 동작하고, 재부팅 자동 복구와 일일 DB 백업까지 확인했습니다. AWS 리소스는 사용자가 직접 만들었습니다. 단계별 실행 순서와 확인 기준, 새 버전 배포와 되돌리기,
 비용 관리와 정리 방법은 [Phase 7 EC2 가이드](docs/operations/phase7-ec2-guide.md)에 있습니다. 배포 구조는
 [deployment architecture](docs/architecture/deployment.md), 되돌리기 원칙은 [rollback](docs/operations/rollback.md)을 봅니다.
 

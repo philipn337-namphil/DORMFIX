@@ -79,6 +79,7 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
 - 운영 migration(ADR-032): 같은 commit의 Flyway CLI migration image(`--target migrations`)를 migrator identity로
   `info → validate → migrate` 실행한 뒤 앱(runtime identity, DML만)을 교체한다. 한 release의 migration은 expand/contract.
   새 extension은 `infra/production/db/bootstrap-roles.sql`에 먼저 추가한다. CI가 `scripts/prod-profile-smoke.sh`로 검증한다.
+- Phase 7 배포 완료(2026-12-02): `https://dormfix.duckdns.org`(commit `10cd00e`, Ubuntu 26.04, t3.small, 서울).
 - Phase 7 배포(ADR-033): 단일 EC2 + 같은 서버의 PostgreSQL 컨테이너(`compose.single-host.yml`, host port 없음) +
   DuckDNS + Let's Encrypt. 모든 AWS 리소스는 사용자가 `docs/operations/phase7-ec2-guide.md`대로 직접 만든다.
   Image는 registry 전까지 `docker save`/`load`로 옮긴다. 도메인 구매와 RDS는 나중(Phase 8).

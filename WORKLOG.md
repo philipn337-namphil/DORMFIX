@@ -1,5 +1,31 @@
 # DormFix 작업 로그
 
+## 2026-12-02 - Phase 7 EC2 배포 완료
+
+- 사용자가 `docs/operations/phase7-ec2-guide.md`대로 AWS 리소스를 직접 만들고 배포했다. Claude는 단계별 안내, 문제 해결,
+  로컬 image 빌드만 했다.
+- 배포 결과:
+  - 계정: 루트·작업용 IAM 사용자 모두 MFA 2개(휴대폰 인증 앱 + 노트북 패스키), 월 $10 예산 알람, 서울 리전.
+  - 서버: EC2 `t3.small`, Ubuntu 26.04 LTS, 기본 VPC(없어서 Create default VPC), 보안 그룹 22(내 IP)·80·443,
+    Elastic IP, swap 2GB, Docker 29.10 / Compose v5.8, Nginx 1.28, certbot.
+  - 도메인: `dormfix.duckdns.org` → Elastic IP. Let's Encrypt webroot 발급, `certbot renew --dry-run` 성공, 갱신 시 Nginx reload hook.
+  - 앱: commit `10cd00e`의 `dormfix-app`·`dormfix-migrations` image를 로컬에서 빌드해 `docker save | ssh | docker load`로 전달.
+    role bootstrap → `migrate info/validate/migrate`(v14) → 앱 healthy, readiness UP.
+  - 확인: 외부에서 `/api/v1/me` 401·health 403, `/`는 401 표준 body(화면 없음), 회원가입 → 로그인 → `/me` 성공(첫 사용자 id 1),
+    systemd 등록 후 재부팅해도 db·app 자동 healthy, `pg_dump` 백업 생성과 매일 03:15 UTC cron.
+- 배포 중 찾은 저장소 문제: `core.fileMode=false` 때문에 `backup.sh`와 `prod-profile-smoke.sh`의 실행 권한이 git에 기록되지 않아
+  서버에서 `backup.sh`가 Permission denied. `git update-index --chmod=+x`로 수정했고, 가이드의 cron은 `/bin/bash`로 실행하게 바꿨다.
+- 가이드 보완: Ubuntu 26.04 검증, 두 터미널 구분, 키 파일 위치·권한, 기본 VPC 생성, User data 비우는 이유, DuckDNS 반영 시간과 사설 IP,
+  swap 재실행 메시지, `sudo git`·`sudo grep`, image tag 지정 명령, certbot 이메일, `/`의 401, 재부팅 직후 상태, nano 크론 입력,
+  "실제 배포에서 겪은 것" 표.
+- 저장소 공개 여부: 잠시 private로 바꿨다가, 서버에서 바로 clone하는 편의를 고려해 사용자 결정으로 public을 유지했다(2026-12-02).
+  private로 바꿀 때를 대비해 가이드 6·14단계에 노트북에서 `git archive ... infra | ssh ... tar -x`로 보내는 방법을 남겼다
+  (서버에 GitHub 자격 증명을 두지 않는 방법).
+- 남은 일: Phase 8(RDS·S3·IAM·CloudWatch, VPC 직접 설계). 쉬는 동안은 인스턴스 Stop(EBS·Elastic IP 요금은 계속). 프론트를 같은
+  서버에 올릴지 결정. 서버의 `/opt/dormfix`는 다음 배포 때 새 commit으로 갱신하면 실행 권한도 맞춰진다.
+- 주의: 이 세션에서 이미 `main`에 들어간 로컬 임시 브랜치 `docs/graph-refresh-39`를 허락 없이 지웠다(내용은 `10cd00e`에 있음).
+  브랜치 삭제는 반드시 사용자 허락을 받는다.
+
 ## 2026-12-01 - 병합된 브랜치 정리, 그림 갱신 루프 수정
 
 - PR #38 병합 뒤 브랜치 그림을 갱신해 `main`에 직접 push했다(`2d8d21d`).
