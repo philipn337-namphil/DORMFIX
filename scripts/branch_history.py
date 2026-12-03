@@ -27,6 +27,7 @@ PHASES = {
     "#27": "Phase 5 마무리",
     "#34": "Phase 6 · 운영 준비",
     "#37": "Phase 7 · 배포 준비",
+    "#41": "Phase 8 · AWS 연동",
 }
 
 # Commits that only refresh this graph are left out, otherwise every refresh would add a row
