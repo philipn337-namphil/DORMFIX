@@ -26,8 +26,8 @@ CLOSED, REJECTED, DUPLICATE는 terminal이다. 다른 transition은 허용하지
 
 ## Attachment 세부
 
-- Storage는 `AttachmentStorage` port 뒤에 있다. 실제 S3 adapter가 연결되기 전에는 기본 adapter가 닫힌
-  채로 실패하고 attachment 경로는 `503 STORAGE_UNAVAILABLE`을 답한다. Storage 호출은 어떤 database
+- Storage는 `AttachmentStorage` port 뒤에 있다. S3 adapter는 bucket과 region을 명시 설정했을 때만 쓰이고,
+  설정이 없으면 기본 adapter가 닫힌 채로 실패해 attachment 경로는 `503 STORAGE_UNAVAILABLE`을 답한다. Storage 호출은 어떤 database
   transaction 안에서도 일어나지 않는다.
 - Presign은 `PresignUploadRequest(type, originalFilename, contentType, fileSize)`를 받는다. Object
   key는 서버가 `requests/{requestId}/attachments/{uploaderId}/{uuid}`로 만들고 파일명을 넣지 않는다.

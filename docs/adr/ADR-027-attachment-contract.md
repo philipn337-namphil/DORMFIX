@@ -179,6 +179,12 @@ Presign을 받고 upload했지만 등록하지 않은 object가 고아다. 정�
 Key가 `requests/` 접두 아래에 정해진 형식으로 모이므로 대조 작업이 단순하다. 이 작업 자체의 구현은
 실제 S3 연결 슬라이스의 범위다.
 
+**2026-12-03 구현 기록(Phase 8-1):** 실제 S3 adapter(`S3AttachmentStorage`)를 추가했다. 이 ADR의 범위 안의 구현이라
+새 ADR은 두지 않았다. Storage는 `dormfix.attachments.storage.type=s3`와 bucket·region을 명시해야만 S3를 쓰고, 기본값은
+그대로 닫힌 채로 실패한다. Upload presign은 content type과 크기를 서명에 넣어 S3가 다른 파일을 거부하고, store 장애와
+없는 bucket은 "없는 object"가 아니라 `503`으로 답한다. 자격 증명은 설정에 두지 않고 AWS 기본 provider chain(운영은 EC2
+instance role)을 쓴다. 고아 object 정리 작업은 실제 bucket을 만드는 Phase 8-2에서 운영 작업으로 구현한다.
+
 ### 삭제 경로는 없다
 
 V1은 attachment를 삭제하는 경로를 제공하지 않는다. Inventory에 없고 이 결정도 추가하지 않는다.
