@@ -70,7 +70,7 @@ Branch: `chore/aws-infrastructure`. EC2 Ubuntu, RDS PostgreSQL, S3, IAM, CloudWa
 
 - VPC, public/private subnet, Security Group(앱은 Nginx만, DB는 앱 SG만 허용)
 - RDS PostgreSQL 17: encryption, 자동 backup/PITR, verify-full TLS, DDL/DML 계정 분리
-- S3 private bucket과 실제 `AttachmentStorage` S3 adapter(presign·head·download). 현재 fail-closed adapter를 대체하는 별도 feature slice다. **8-1 S3 adapter 코드 완료(2026-12-03, LocalStack 검증). 8-2a 운영 연결 완료(2026-12-04, [가이드](../operations/phase8-s3-guide.md), 업로드→등록→다운로드 확인).** 고아 object 정리는 ADR-034로 정한 뒤 8-2b.
+- S3 private bucket과 실제 `AttachmentStorage` S3 adapter(presign·head·download). 현재 fail-closed adapter를 대체하는 별도 feature slice다. **8-1 S3 adapter 코드 완료(2026-12-03, LocalStack 검증). 8-2a 운영 연결 완료(2026-12-04, [가이드](../operations/phase8-s3-guide.md), 업로드→등록→다운로드 확인).** **8-2b 고아 object 정리 코드 완료(2026-12-04, ADR-034: 업로드 태그 + S3 lifecycle).** 운영 적용(정책·CORS·lifecycle 규칙 → 배포)은 사용자 작업.
 - EC2 instance role로 S3 prefix와 secret 조회만 허용(IAM 최소 권한). Secret은 SSM Parameter Store 또는 Secrets Manager.
 - CloudWatch Logs/metrics/alarm
 - 인프라 구성 방식(콘솔 수동 vs Terraform 등 IaC)은 이 phase 시작 시 결정한다. 수동으로 한 번 구성한 뒤 IaC로 옮기는 순서를 권장한다.

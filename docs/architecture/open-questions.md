@@ -4,6 +4,16 @@
 
 각 질문은 소유 feature slice에서 evidence와 함께 검토하고, 필요하면 proposed ADR로 올린다. 승인 전에는 기존 state, permission, ERD, API semantics를 유지한다.
 
+## Resolved 고아 첨부 object 정리 방식
+
+2026-12-04 human approval으로 [ADR-034](../adr/ADR-034-orphan-attachment-cleanup.md)를 수락했다. ADR-027의
+"bucket key와 등록 key 대조" 방식을 태그와 S3 lifecycle로 대체한다.
+
+- 업로드 presign은 `upload-state=pending` 태그를 서명해 `headers`에 `x-amz-tagging`을 담는다.
+- 등록은 storage 조회와 한도 재검사 뒤, insert 전에 태그를 `registered`로 바꾼다. 실패하면
+  `503 STORAGE_UNAVAILABLE`이고 row를 만들지 않는다. insert가 실패해도 태그를 되돌리지 않는다.
+- Bucket lifecycle 규칙이 `requests/` 아래 `pending` object를 생성 1일 뒤 지운다. App 역할에는 삭제 권한이 없다.
+
 ## Resolved 운영 migration 실행 방식
 
 2026-11-29 human approval으로 [ADR-032](../adr/ADR-032-production-migration-execution.md)가 Phase 0 리뷰 4번

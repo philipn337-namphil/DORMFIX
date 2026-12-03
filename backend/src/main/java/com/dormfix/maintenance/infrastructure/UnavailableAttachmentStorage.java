@@ -24,6 +24,11 @@ class UnavailableAttachmentStorage implements AttachmentStorage {
     }
 
     @Override
+    public void markRegistered(String objectKey) {
+        throw new AttachmentStorageUnavailableException();
+    }
+
+    @Override
     public PresignedDownload presignDownload(String objectKey, String originalFilename,
             Duration lifetime) {
         throw new AttachmentStorageUnavailableException();

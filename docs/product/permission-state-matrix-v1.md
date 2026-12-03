@@ -49,7 +49,9 @@ CLOSED, REJECTED, DUPLICATE는 terminal이다. 다른 transition은 허용하지
   `404 ATTACHMENT_NOT_FOUND`다.
 - 등록은 request를 수정하지 않고 RequestHistory를 남기지 않는다. Attachment 삭제 경로는 없다.
 - 고아 object는 생성 24시간 후 storage lifecycle 작업이 삭제한다. Application은 V1에서 object를
-  삭제하지 않는다.
+  삭제하지 않는다. 업로드는 서명된 `upload-state=pending` 태그를 달고, 등록이 insert 전에
+  `registered`로 바꾸며(실패하면 `503 STORAGE_UNAVAILABLE`, row 없음), bucket lifecycle이 `pending`
+  object를 생성 1일 뒤 지운다(ADR-034).
 
 ## Comment 세부
 
