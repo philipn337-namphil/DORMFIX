@@ -1,5 +1,22 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - 인수인계: ADR-034 운영 적용 대기
+
+- PR #43(ADR-034 고아 첨부 정리)이 병합되었다. 브랜치 그림을 갱신해 main(`f4850e6`)에 반영했다. 병합된 브랜치는 사용자 허락을 받고 지웠다.
+- 배포용 image `dormfix-app:f4850e6`·`dormfix-migrations:f4850e6`을 WSL 로컬 Docker에 빌드해 두었다. `558b1f1` 이후 `infra/`,
+  설정, migration 변경은 없으므로 앱 image만 바꾸면 된다.
+- 첫 `docker save | ssh` 전송이 `Connection timed out`으로 실패했다. HTTPS도 응답하지 않았다. 원인은 EC2가 Stop 상태였기 때문이다.
+  사용자가 오늘은 다시 Start하지 않기로 했다.
+- **다음에 이어서 할 순서:**
+  1. AWS 콘솔에서 IAM 정책에 `s3:PutObjectTagging`, CORS에 `x-amz-tagging`, lifecycle 규칙 `expire-unregistered-uploads`를 넣는다.
+     자세한 내용은 `docs/operations/phase8-s3-guide.md` 3·2·6b단계다. **배포보다 먼저 해야 한다.**
+  2. EC2를 Start하고 `curl https://dormfix.duckdns.org/actuator/health/readiness`가 403인지 확인한다.
+  3. image를 전송하고(가이드 Phase 7 8단계), `release.env`의 `558b1f1`을 `f4850e6`으로 바꾼다. 그다음 `migrate validate`, 앱 재기동,
+     readiness 순서로 확인한다.
+  4. `scripts/attachment-e2e-check.sh`를 다시 실행한다. presign header 목록에 `x-amz-tagging`이 있는지 보고, PASSED인지 확인한다.
+  5. 다음 날 lifecycle 규칙이 Enabled인지, 등록하지 않은 업로드가 사라졌는지 확인한다.
+- 이후 Phase 8 순서는 8-3 SSM Parameter Store → 8-4 CloudWatch → 8-5 VPC·RDS(크레딧 약 $60, 짧게 사용) → 8-6 Terraform이다.
+
 ## 2026-12-04 - Phase 8-2b 고아 첨부 object 정리 (ADR-034, TDD)
 
 - ADR-034를 제안했고 사용자가 "제안대로 승인"했다. ADR-027의 "bucket key와 DB 대조 cron" 방식을 대체한다. 그 방식에는 삭제 권한,
