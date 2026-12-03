@@ -85,6 +85,44 @@ class S3AttachmentStorageIntegrationTest {
     }
 
     @Test
+    void anUploadArrivesTaggedPendingAndRegistrationRetagsItRegistered() throws Exception {
+        String key = key();
+        PresignedUpload upload = storage().presignUpload(key, "image/png", PNG.length,
+                Duration.ofMinutes(10));
+
+        assertThat(upload.headers()).containsEntry("x-amz-tagging", "upload-state=pending");
+        assertThat(put(upload, "image/png", PNG).statusCode()).isEqualTo(200);
+        assertThat(uploadState(key)).isEqualTo("pending");
+
+        storage().markRegistered(key);
+
+        assertThat(uploadState(key)).isEqualTo("registered");
+    }
+
+    @Test
+    void theStoreRejectsAnUploadThatDropsTheSignedPendingTag() throws Exception {
+        String key = key();
+        PresignedUpload upload = storage().presignUpload(key, "image/png", PNG.length,
+                Duration.ofMinutes(10));
+
+        HttpResponse<String> untagged = http.send(HttpRequest.newBuilder(URI.create(upload.url()))
+                .header("Content-Type", "image/png")
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(PNG)).build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(untagged.statusCode()).isEqualTo(403);
+        assertThat(storage().describe(key)).isEmpty();
+    }
+
+    @Test
+    void aRetagThatTheStoreRefusesIsReportedAsUnavailable() {
+        S3AttachmentStorage wrong = new S3AttachmentStorage(client, presigner, "no-such-bucket");
+
+        assertThatThrownBy(() -> wrong.markRegistered(key()))
+                .isInstanceOf(AttachmentStorageUnavailableException.class);
+    }
+
+    @Test
     void theStoreRejectsAnUploadWhoseContentTypeDiffersFromTheSignedOne() throws Exception {
         String key = key();
         PresignedUpload upload = storage().presignUpload(key, "image/png", PNG.length,
@@ -136,11 +174,26 @@ class S3AttachmentStorageIntegrationTest {
                 .isInstanceOf(AttachmentStorageUnavailableException.class);
     }
 
+    /**
+     * Sends what a client sends: the signed headers from the presign, with the content type under
+     * test. Content-Length comes from the body, since the JDK client sets it itself.
+     */
     private HttpResponse<String> put(PresignedUpload upload, String contentType, byte[] body)
             throws Exception {
-        return http.send(HttpRequest.newBuilder(URI.create(upload.url()))
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(upload.url()))
                 .header("Content-Type", contentType)
-                .PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build(),
-                HttpResponse.BodyHandlers.ofString());
+                .PUT(HttpRequest.BodyPublishers.ofByteArray(body));
+        upload.headers().forEach((name, value) -> {
+            if (!name.equalsIgnoreCase("Content-Type") && !name.equalsIgnoreCase("Content-Length")) {
+                request.header(name, value);
+            }
+        });
+        return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static String uploadState(String key) {
+        return client.getObjectTagging(b -> b.bucket(BUCKET).key(key)).tagSet().stream()
+                .filter(tag -> tag.key().equals("upload-state")).map(tag -> tag.value())
+                .findFirst().orElse(null);
     }
 }

@@ -89,12 +89,15 @@ class AttachmentIntegrationTest {
         assertThat(body.get("uploadUrl").asText()).startsWith("https://");
         assertThat(body.get("method").asText()).isEqualTo("PUT");
         assertThat(body.get("expiresAt").asText()).isNotEmpty();
+        assertThat(body.get("headers").get("x-amz-tagging").asText())
+                .isEqualTo("upload-state=pending");
 
         storage.upload(key, 1000, "image/png");
         ResponseEntity<String> registered = register(scene.request(), key, "REPORT", "leak.png",
                 scene.resident());
 
         assertThat(registered.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(storage.uploadState(key)).isEqualTo(FakeAttachmentStorage.REGISTERED);
         assertThat(registered.getBody()).contains("leak.png").contains("image/png")
                 .contains("\"fileSize\":1000").doesNotContain("objectKey").doesNotContain(key);
         assertThat(jdbc.queryForObject("select uploader_id from attachment where object_key=?",
@@ -139,6 +142,9 @@ class AttachmentIntegrationTest {
         assertThat(tooLarge.getBody()).contains("FILE_TOO_LARGE");
 
         assertThat(attachmentCount(scene.request())).isZero();
+        // A rejected registration never retags, so the lifecycle rule still cleans these up.
+        assertThat(storage.uploadState(executable)).isEqualTo(FakeAttachmentStorage.PENDING);
+        assertThat(storage.uploadState(huge)).isEqualTo(FakeAttachmentStorage.PENDING);
     }
 
     @Test
@@ -182,6 +188,23 @@ class AttachmentIntegrationTest {
                     .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
         }
         assertThat(attachmentCount(scene.request())).isZero();
+    }
+
+    @Test
+    void aFailedRetagRefusesTheRegistrationSoTheObjectStaysPendingAndUnrecorded()
+            throws Exception {
+        Scene scene = assigned();
+        String key = presignedKey(scene.request(), "REPORT", "image/png", 1000, scene.resident());
+        storage.upload(key, 1000, "image/png");
+        storage.failRetagOf(key);
+
+        ResponseEntity<String> response = register(scene.request(), key, "REPORT", "a.png",
+                scene.resident());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(response.getBody()).contains("STORAGE_UNAVAILABLE");
+        assertThat(attachmentCount(scene.request())).isZero();
+        assertThat(storage.uploadState(key)).isEqualTo(FakeAttachmentStorage.PENDING);
     }
 
     @Test

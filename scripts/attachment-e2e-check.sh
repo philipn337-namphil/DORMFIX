@@ -98,18 +98,38 @@ print("  signed headers:", query.get("X-Amz-SignedHeaders", ["?"])[0])
 PY
 }
 
+# Every header the presign returned is sent as is, like a real client (ADR-027); the signed
+# x-amz-tagging header marks the upload pending (ADR-034). curl sets Content-Length itself.
+# An optional content type replaces the signed one, to prove S3 rejects the mismatch.
+upload_headers() {
+  python3 - "$WORK/presign.json" "${1:-}" <<'PY'
+import json, sys
+headers = json.load(open(sys.argv[1]))["headers"]
+for name, value in headers.items():
+    if name.lower() == "content-length":
+        continue
+    if name.lower() == "content-type" and sys.argv[2]:
+        value = sys.argv[2]
+    print(f"{name}: {value}")
+PY
+}
+put_upload() {
+  local args=(-sS -o "$WORK/s3.xml" -w '%{http_code}' -X PUT "$(json '["uploadUrl"]' < "$WORK/presign.json")"
+    --data-binary "@$WORK/file.txt")
+  while IFS= read -r header; do args+=(-H "$header"); done < <(upload_headers "${1:-}")
+  curl "${args[@]}"
+}
+
 presign
 echo "  presign told the client to send: $(python3 -c "import json;print(sorted(json.load(open('$WORK/presign.json'))['headers']))")"
-WRONG=$(curl -sS -o /dev/null -w '%{http_code}' -X PUT "$(json '["uploadUrl"]' < "$WORK/presign.json")" \
-  -H 'Content-Type: image/png' --data-binary "@$WORK/file.txt")
+WRONG=$(put_upload image/png)
 [ "$WRONG" = "403" ] || { echo "FAIL: S3 accepted a different content type ($WRONG)" >&2; exit 1; }
 echo "ok: S3 rejected an upload with a different content type (403)"
 
 presign
 KEY=$(json '["objectKey"]' < "$WORK/presign.json")
 UPLOAD_URL=$(json '["uploadUrl"]' < "$WORK/presign.json")
-UPLOADED=$(curl -sS -o "$WORK/s3.xml" -w '%{http_code}' -X PUT "$UPLOAD_URL" \
-  -H 'Content-Type: application/pdf' --data-binary "@$WORK/file.txt")
+UPLOADED=$(put_upload)
 if [ "$UPLOADED" != "200" ]; then
   echo "FAIL: upload through the presigned URL returned $UPLOADED" >&2
   s3_error "$WORK/s3.xml" "$UPLOAD_URL" >&2

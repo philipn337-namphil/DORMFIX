@@ -1,5 +1,29 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - Phase 8-2b 고아 첨부 object 정리 (ADR-034, TDD)
+
+- ADR-034를 제안했고 사용자가 "제안대로 승인"했다. ADR-027의 "bucket key와 DB 대조 cron" 방식을 대체한다. 그 방식에는 삭제 권한,
+  서버 job, 경쟁 조건 처리가 필요했다. AWS 문서로 확인한 사실: 태그를 붙인 PutObject에는 `s3:PutObjectTagging`도 필요하다.
+  Lifecycle은 실행 시점에 태그를 다시 확인한다. 만료일은 생성 + 일수를 다음 UTC 자정으로 올린 값이다.
+- 결정: presign이 `upload-state=pending` 태그를 서명한다(`headers`에 `x-amz-tagging`). 등록은 S3 조회와 한도 재검사 뒤, insert 전에
+  `registered`로 재태그한다. 실패하면 503이고 row를 만들지 않는다. insert가 실패해도 태그를 되돌리지 않는다(이미 등록된 key를 되돌리면
+  정상 첨부가 지워진다). Bucket lifecycle 규칙이 pending을 생성 1일 뒤 지운다.
+- 문서: ADR-034(Accepted), ADR-027 대체 표시, ADR index, open questions, Frozen API·permission matrix·ERD V13 note의 고아 정책 문장,
+  baseline hash. DTO·경로·schema는 바뀌지 않았다.
+- **Red:** 아래 테스트를 먼저 썼다. port 메서드를 빈 stub으로 둔 상태에서 5건이 실패했다.
+  - S3 LocalStack 3건: 업로드가 pending으로 들어오고 등록 후 registered가 되는지, 태그 header를 빼면 403인지, 없는 bucket의 재태그가 503인지
+  - 통합 테스트: 등록 후 registered, presign 응답 header, 재태그 실패 시 503·row 없음·pending 유지, 한도 위반 등록은 pending 유지
+- **Green:** port `AttachmentStorage.markRegistered`를 추가했다. `S3AttachmentStorage`는 PutObject에 tagging을 넣고 `putObjectTagging`을
+  쓰며, SDK 오류는 503이다. `UnavailableAttachmentStorage`는 실패하고, `AttachmentService.register`는 insert 전에 호출한다.
+  테스트 fake는 upload state를 추적한다. S3 테스트 helper는 presign이 준 header를 모두 보낸다.
+- 운영 도구: `scripts/attachment-e2e-check.sh`가 presign `headers`를 모두 그대로 보낸다(이전에는 Content-Type만 보냈다).
+  `docs/operations/phase8-s3-guide.md`를 갱신했다: 정책에 `s3:PutObjectTagging`, CORS에 `x-amz-tagging`, 6b단계 lifecycle 규칙과 적용 순서.
+- 검증: `check_repository.py`와 guard 테스트 18개, `./gradlew check bootJar`, `./gradlew integrationTest`
+  (unit + integration 368 tests, 실패 0), `scripts/prod-profile-smoke.sh` 통과.
+- 남은 일 (운영, 사용자): ① IAM 정책에 `s3:PutObjectTagging` ② CORS에 `x-amz-tagging` ③ lifecycle 규칙 `expire-unregistered-uploads`
+  ④ 이 commit image 배포 ⑤ E2E 재실행 ⑥ 다음 날 미등록 업로드 삭제 확인. **①②보다 먼저 배포하면 업로드가 AccessDenied로 실패한다.**
+- 주의: 운영 서버는 아직 이 코드를 쓰지 않는다. 태그가 없는 기존 첨부(#1)는 규칙의 대상이 아니다.
+
 ## 2026-12-04 - Phase 8-2a 운영 서버 S3 연결
 
 - 사용자가 직접 S3 버킷(`dormfix-attachments-phil-2026`, 서울, 퍼블릭 차단, SSE-S3, CORS는 `https://dormfix.duckdns.org`의 PUT·GET),

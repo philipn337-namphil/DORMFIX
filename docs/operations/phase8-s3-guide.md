@@ -23,7 +23,7 @@ S3 → Create bucket: General purpose, 이름은 전 세계에서 유일한 소�
   {
     "AllowedOrigins": ["https://dormfix.duckdns.org"],
     "AllowedMethods": ["PUT", "GET"],
-    "AllowedHeaders": ["Content-Type"],
+    "AllowedHeaders": ["Content-Type", "x-amz-tagging"],
     "ExposeHeaders": ["ETag"],
     "MaxAgeSeconds": 3000
   }
@@ -48,7 +48,7 @@ IAM → Policies → Create policy → JSON. **`BUCKET` 두 곳을 실제 버킷
     {
       "Sid": "AttachmentObjects",
       "Effect": "Allow",
-      "Action": ["s3:PutObject", "s3:GetObject"],
+      "Action": ["s3:PutObject", "s3:PutObjectTagging", "s3:GetObject"],
       "Resource": "arn:aws:s3:::BUCKET/requests/*"
     }
   ]
@@ -57,6 +57,8 @@ IAM → Policies → Create policy → JSON. **`BUCKET` 두 곳을 실제 버킷
 
 `s3:ListBucket`이 없으면 S3는 없는 object를 404 대신 403으로 답하고, 앱은 그것을 저장소 장애(503)로 처리한다.
 업로드 key는 `requests/{requestId}/attachments/{uploaderId}/{uuid}`이므로 `/requests/*`가 필요하다.
+`s3:PutObjectTagging`은 업로드에 `pending` 태그를 붙이고 등록 때 `registered`로 바꾸는 데 필요하다(ADR-034). 없으면
+태그가 붙은 업로드가 `AccessDenied`로 거부된다. 삭제 권한은 여전히 주지 않는다.
 
 ## 4. EC2 역할 `dormfix-ec2-role`과 서버 연결
 
@@ -96,6 +98,31 @@ docker compose up -d --wait app
 curl -fsS http://127.0.0.1:8080/actuator/health/readiness; echo
 ```
 
+## 6b. 고아 object 정리 규칙 (ADR-034)
+
+업로드만 하고 등록하지 않은 파일은 `upload-state=pending` 태그를 단 채 남는다. Bucket이 직접 지우게 한다.
+
+버킷 → Management → Lifecycle rules → Create lifecycle rule:
+
+- 이름 `expire-unregistered-uploads`
+- Choose a rule scope: **Limit the scope of this rule using one or more filters**
+  - Prefix `requests/`
+  - Object tags: Key `upload-state`, Value `pending`
+- Lifecycle rule actions: **Expire current versions of objects**만 체크, Days after object creation `1`
+
+S3는 1일 뒤 다음 UTC 자정에 지우므로 실제 삭제는 업로드 후 24~48시간 사이다. 태그가 없거나 `registered`인
+object(등록된 첨부, 이 규칙 전에 올린 파일)는 건드리지 않는다.
+
+**순서:** 3단계 정책에 `s3:PutObjectTagging`을 넣고 2단계 CORS에 `x-amz-tagging`을 넣은 **뒤에** 이 기능이 들어간
+image를 배포한다. 반대로 하면 그 사이의 업로드가 `AccessDenied`로 실패한다.
+
+**확인:** 콘솔에서 규칙이 `Enabled`로 보인다(CloudShell이면 아래 명령). 다음 날 등록하지 않은 테스트 업로드가
+사라졌는지 본다.
+
+```bash
+aws s3api get-bucket-lifecycle-configuration --bucket BUCKET
+```
+
 ## 7. 끝까지 확인
 
 확인에는 SUPER_ADMIN 계정이 필요하다. 역할을 주는 API는 없으므로 첫 관리자는 운영자가 DB에서 지정한다. WSL에서
@@ -133,5 +160,5 @@ BASE_URL=https://dormfix.duckdns.org ADMIN_EMAIL=ops-admin@example.com RESIDENT_
 
 ## 남은 일
 
-- 업로드만 하고 등록하지 않은 고아 object 정리(ADR-027의 24시간 정책)는 ADR-034로 방식을 정한 뒤 구현한다.
+- 고아 object 정리는 ADR-034(태그 + lifecycle, 6b단계)로 구현했다. 운영에는 정책·CORS·규칙을 바꾼 뒤 배포한다.
 - 예시 비밀번호로 만든 실습 계정은 RDS 이전 때 정리하거나 새 계정으로 바꾼다.

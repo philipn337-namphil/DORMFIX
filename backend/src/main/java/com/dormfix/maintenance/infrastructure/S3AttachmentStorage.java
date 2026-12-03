@@ -16,6 +16,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.services.s3.model.Tag;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
@@ -23,10 +24,19 @@ import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequ
 /**
  * The S3 adapter (ADR-008, ADR-027). Uploads are presigned with the declared content type and
  * size in the signature, so S3 itself rejects a different file. Registration trusts only what
- * {@link #describe} reads back. Any store failure becomes {@link AttachmentStorageUnavailableException}
+ * {@link #describe} reads back. Uploads arrive tagged pending and {@link #markRegistered} retags
+ * them, so the bucket lifecycle rule removes only abandoned uploads (ADR-034). Any store failure becomes {@link AttachmentStorageUnavailableException}
  * (503), never a silent "not found", and no URL is ever logged here.
  */
 final class S3AttachmentStorage implements AttachmentStorage, AutoCloseable {
+    /**
+     * ADR-034: the bucket lifecycle rule expires objects tagged pending a day after creation. The
+     * tag is signed into the upload, so every presigned upload starts pending.
+     */
+    static final String UPLOAD_STATE = "upload-state";
+    static final String PENDING = "pending";
+    static final String REGISTERED = "registered";
+
     private static final Map<String, String> CANONICAL = Map.of(
             "content-type", "Content-Type", "content-length", "Content-Length");
 
@@ -45,7 +55,8 @@ final class S3AttachmentStorage implements AttachmentStorage, AutoCloseable {
             Duration lifetime) {
         try {
             PutObjectRequest put = PutObjectRequest.builder().bucket(bucket).key(objectKey)
-                    .contentType(contentType).contentLength(fileSize).build();
+                    .contentType(contentType).contentLength(fileSize)
+                    .tagging(UPLOAD_STATE + "=" + PENDING).build();
             PresignedPutObjectRequest presigned = presigner.presignPutObject(request -> request
                     .signatureDuration(lifetime).putObjectRequest(put));
             return new PresignedUpload(presigned.url().toString(), "PUT",
@@ -68,6 +79,17 @@ final class S3AttachmentStorage implements AttachmentStorage, AutoCloseable {
                 return missingObjectOrUnavailableStore();
             }
             throw new AttachmentStorageUnavailableException();
+        } catch (SdkException error) {
+            throw new AttachmentStorageUnavailableException();
+        }
+    }
+
+    @Override
+    public void markRegistered(String objectKey) {
+        try {
+            client.putObjectTagging(request -> request.bucket(bucket).key(objectKey)
+                    .tagging(tagging -> tagging.tagSet(Tag.builder().key(UPLOAD_STATE)
+                            .value(REGISTERED).build())));
         } catch (SdkException error) {
             throw new AttachmentStorageUnavailableException();
         }

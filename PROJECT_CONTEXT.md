@@ -17,11 +17,9 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
 - Flyway migration은 V1~V14이다. 적용된 migration은 수정하지 않으며, RequestHistory event type을
   늘리는 슬라이스는 `ck_request_history_event_type`을 새 migration에서 drop 후 재생성한다.
 - `main`에는 PR #23(attachment)까지 병합되어 있다.
-- **Attachment는 실제 object storage에 연결되어 있지 않다.** Storage는 `AttachmentStorage` port
-  뒤에 있고 기본 adapter는 닫힌 채로 실패한다. 실행 중인 application에서 presign, 등록,
-  download-url은 `503 STORAGE_UNAVAILABLE`을 답한다. 계약, 인가, 검증, metadata 저장은 구현되고
-  메모리 fake로 테스트된다. 실제 S3 adapter와 고아 object 정리 작업은 별도 슬라이스다.
-- 아직 구현되지 않은 frozen 범위: 실제 S3 adapter, 배포(EC2/RDS/S3).
+- Attachment storage는 `AttachmentStorage` port 뒤에 있다. 설정이 없으면 기본 adapter가 닫힌 채로 실패해
+  `503 STORAGE_UNAVAILABLE`을 답하고, 운영은 S3 adapter로 실제 bucket을 쓴다(Phase 8-1·8-2a). 고아 object는
+  업로드 `pending` 태그 + insert 전 `registered` 재태그 + bucket lifecycle 규칙으로 정리한다(ADR-034).
 - 2026-11-28부터 feature slice는 TDD로 진행한다(`docs/development/testing-strategy.md`). 다음 제품 기능은 사용자의 명시적인 요청 없이는 구현하지 않는다.
 - 2026-11-27 사용자 결정: 남은 V1 기능을 마저 개발한 뒤 AWS에 전통 방식(EC2)으로 배포하고, 이어서
   서버리스로 마이그레이션한다. 순서와 범위는 `docs/development/roadmap.md`의 Phase 5~11을 따른다.
@@ -84,7 +82,10 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
   DuckDNS + Let's Encrypt. 모든 AWS 리소스는 사용자가 `docs/operations/phase7-ec2-guide.md`대로 직접 만든다.
   Image는 registry 전까지 `docker save`/`load`로 옮긴다. 도메인 구매와 RDS는 나중(Phase 8).
 - 운영 S3 연결(Phase 8-2a, 2026-12-04): 버킷 `dormfix-attachments-phil-2026`, EC2 역할 `dormfix-ec2-role`(ListBucket +
-  `requests/*`의 Put/Get만, 삭제 없음), IMDS hop limit 2. `scripts/attachment-e2e-check.sh`로 확인. 고아 정리는 ADR-034 예정.
+  `requests/*`의 Put/Get만, 삭제 없음), IMDS hop limit 2. `scripts/attachment-e2e-check.sh`로 확인.
+- 고아 첨부 정리(ADR-034, 2026-12-04 승인·구현): presign이 `x-amz-tagging: upload-state=pending`을 서명하고, 등록이 insert 전에
+  `registered`로 바꾼다(실패하면 503, row 없음, insert 실패 뒤 되돌리지 않음). Bucket lifecycle `expire-unregistered-uploads`가
+  `requests/` 아래 pending을 1일 뒤 지운다. 역할에는 `s3:PutObjectTagging`만 추가하고 삭제 권한은 없다.
 - S3 adapter(Phase 8-1): `dormfix.attachments.storage.type=s3` + bucket·region을 명시할 때만 S3를 쓰고 기본은 503 fail-closed.
   Upload presign은 content type·크기를 서명에 고정. 자격 증명은 AWS 기본 provider chain(운영은 EC2 instance role).
   테스트는 LocalStack 4(`S3_SKIP_SIGNATURE_VALIDATION=0`). MinIO 공식 이미지는 더 이상 받을 수 없다.

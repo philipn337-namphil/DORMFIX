@@ -64,6 +64,11 @@ public class AttachmentService {
                         "The object has not been uploaded."));
         requireAllowed(stored.contentType(), stored.size());
 
+        // ADR-034: retag before the insert. The reverse order could record an attachment whose
+        // object the lifecycle rule later expires. A failed insert after this is not reverted,
+        // because reverting an already registered key would expire a real attachment.
+        storage.markRegistered(command.objectKey());
+
         return access.register(command.requestId(), actorId, type, command.objectKey(),
                 command.originalFilename(), stored.size(), stored.contentType());
     }
