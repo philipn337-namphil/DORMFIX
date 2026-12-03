@@ -390,8 +390,10 @@ new metadata key is a contract change that adds a field here.
 ### Maintenance request attachments
 
 Storage sits behind an `AttachmentStorage` port that issues upload presigns, reports the actual
-size and content type of a stored object, and issues download presigns. This slice ships no real S3
-adapter. The default adapter fails closed, and the attachment paths then answer
+size and content type of a stored object, and issues download presigns. An S3 adapter is used only
+when storage is explicitly configured with a bucket and region; it signs the declared content type
+and size into the upload URL and reports a store failure as unavailable, never as a missing object.
+Without that configuration the default adapter fails closed, and the attachment paths then answer
 `503 STORAGE_UNAVAILABLE` in the standard error body, so an unconnected store is visibly absent
 rather than pretending that uploads exist. No storage call runs inside a database transaction.
 

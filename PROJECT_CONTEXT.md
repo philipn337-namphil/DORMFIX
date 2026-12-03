@@ -83,6 +83,9 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
 - Phase 7 배포(ADR-033): 단일 EC2 + 같은 서버의 PostgreSQL 컨테이너(`compose.single-host.yml`, host port 없음) +
   DuckDNS + Let's Encrypt. 모든 AWS 리소스는 사용자가 `docs/operations/phase7-ec2-guide.md`대로 직접 만든다.
   Image는 registry 전까지 `docker save`/`load`로 옮긴다. 도메인 구매와 RDS는 나중(Phase 8).
+- S3 adapter(Phase 8-1): `dormfix.attachments.storage.type=s3` + bucket·region을 명시할 때만 S3를 쓰고 기본은 503 fail-closed.
+  Upload presign은 content type·크기를 서명에 고정. 자격 증명은 AWS 기본 provider chain(운영은 EC2 instance role).
+  테스트는 LocalStack 4(`S3_SKIP_SIGNATURE_VALIDATION=0`). MinIO 공식 이미지는 더 이상 받을 수 없다.
 - Attachment(ADR-027): object key는 서버가 만들고 request와 uploader를 접두에 담는다. 등록은
   storage가 본 크기와 type을 기록한다. 한도는 설정이다. Application은 object를 삭제하지 않는다.
 

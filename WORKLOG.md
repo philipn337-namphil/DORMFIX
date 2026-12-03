@@ -1,5 +1,26 @@
 # DormFix 작업 로그
 
+## 2026-12-03 - Phase 8-1 S3 첨부 저장소 adapter (TDD)
+
+- Phase 8 비용 검토: 남은 크레딧 약 $60. RDS(db.t4g.micro 약 $18~22/월)를 EC2와 함께 상시 켜면 한 달 남짓이라, 무료·저비용
+  작업(8-1 S3 adapter 코드 → 8-2 bucket·IAM role → 8-3 SSM → 8-4 CloudWatch)을 먼저 하고 RDS(8-5)는 마지막에 짧게 쓰기로 했다.
+- ADR-027·ADR-008 범위 안의 구현이라 새 ADR 없이 진행했고, ADR-027에 구현 기록을 덧붙였다. 고아 object 정리 작업은 실제 bucket이
+  생기는 8-2에서 운영 작업으로 한다.
+- 테스트용 S3: MinIO 공식 이미지는 더 이상 pull되지 않아 LocalStack 4(인증 토큰 없이 S3 동작)를 쓰고, 서명 검증을 켰다
+  (`S3_SKIP_SIGNATURE_VALIDATION=0`).
+- **Red:** `S3AttachmentStorageIntegrationTest`(6)와 `AttachmentStorageConfigurationTest`(4)를 먼저 써서 컴파일 실패를 확인.
+- **Green:** `S3AttachmentStorage`(PUT presign에 Content-Type·Content-Length 서명, HEAD로 실제 크기·형식, 404는 bucket 존재를
+  확인해 없는 object와 store 장애를 구분, 모든 SDK 오류는 503, download는 RFC 6266 `Content-Disposition`으로 한글 파일명 유지),
+  `AttachmentStorageProperties`(`type` unavailable|s3, bucket, region, endpoint, pathStyle), `AttachmentConfiguration`이 type으로
+  adapter 선택(s3인데 bucket·region이 없거나 type을 모르면 기동 실패). AWS SDK v2 BOM 2.59.16(`s3`), `testcontainers:localstack`.
+  테스트 중 `withServices("s3")`를 이 Testcontainers 버전의 `Service.S3`로 고쳤다(테스트 코드 문제).
+- 확인한 계약: presign과 다른 Content-Type이나 크기로 올리면 S3가 403으로 거부, 올리지 않은 key는 빈 결과, 없는 bucket은 503.
+- 문서: Frozen API·permission matrix의 storage 문장(이제 S3 adapter 존재, 설정 전에는 fail-closed)과 baseline hash, ADR-027 구현 기록,
+  roadmap, README 첨부 행, `infra/production/app.env.example`에 storage 설정 예시(주석, AWS 키 금지).
+- 검증: `check_repository.py`·guard 테스트 18개, `./gradlew check bootJar`(unit 33 suites / 161 tests), `./gradlew integrationTest`
+  (30 suites / 203 tests), `scripts/prod-profile-smoke.sh` 통과, `git diff --check` 통과.
+- 남은 일: 8-2(사용자가 S3 bucket·EC2 instance role 생성, 고아 정리 작업, 서버 설정 전환).
+
 ## 2026-12-02 - Phase 7 EC2 배포 완료
 
 - 사용자가 `docs/operations/phase7-ec2-guide.md`대로 AWS 리소스를 직접 만들고 배포했다. Claude는 단계별 안내, 문제 해결,

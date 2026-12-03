@@ -108,7 +108,7 @@ stateDiagram-v2
 | 방문 | 일정 잡기·변경·취소, 완료, 부재(no-access) |
 | 작업 기록 | append-only WorkLog (현재 담당자만 작성, 직원만 조회) |
 | 댓글 | `PUBLIC`/`STAFF_ONLY`, soft delete (입주자는 직원 전용 댓글의 존재도 알 수 없음) |
-| 첨부 | presigned URL 계약과 메타데이터 (실제 S3는 Phase 8, 지금은 503으로 명시적 실패) |
+| 첨부 | presigned URL 계약과 메타데이터, S3 adapter(형식·크기를 서명에 고정, LocalStack 검증). 운영 bucket 연결은 Phase 8-2, 설정 전에는 503으로 명시적 실패 |
 | 이력 | 신고별 RequestHistory 조회, 상태 전이 사유 보관 |
 | 알림 | 명령 커밋 뒤 이벤트로 생성되는 알림, 목록·읽음·전체 읽음·안 읽은 개수 |
 | 관리자 | 사용자 조회(작업자 목록, 입주자 정확 email 조회), 상태·우선순위별 대시보드 요약 |
