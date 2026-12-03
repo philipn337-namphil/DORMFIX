@@ -179,6 +179,10 @@ Presign을 받고 upload했지만 등록하지 않은 object가 고아다. 정�
 Key가 `requests/` 접두 아래에 정해진 형식으로 모이므로 대조 작업이 단순하다. 이 작업 자체의 구현은
 실제 S3 연결 슬라이스의 범위다.
 
+**2026-12-04 대체:** 정리 방식("bucket key와 `object_key` 대조")은 [ADR-034](ADR-034-orphan-attachment-cleanup.md)로
+대체되었다. 업로드는 `pending` 태그를 달고, 등록이 insert 전에 `registered`로 바꾸며, bucket lifecycle이 `pending` object를
+생성 1일 뒤 지운다. 24시간 정책과 "application은 object를 지우지 않는다"는 그대로다.
+
 **2026-12-03 구현 기록(Phase 8-1):** 실제 S3 adapter(`S3AttachmentStorage`)를 추가했다. 이 ADR의 범위 안의 구현이라
 새 ADR은 두지 않았다. Storage는 `dormfix.attachments.storage.type=s3`와 bucket·region을 명시해야만 S3를 쓰고, 기본값은
 그대로 닫힌 채로 실패한다. Upload presign은 content type과 크기를 서명에 넣어 S3가 다른 파일을 거부하고, store 장애와

@@ -440,9 +440,14 @@ the caller may read the request the attachment belongs to, and otherwise answers
 `404 ATTACHMENT_NOT_FOUND` exactly as for a missing attachment. Presigned URLs are never logged.
 
 An object that was uploaded but never registered is an orphan. Unregistered objects become eligible
-for deletion 24 hours after creation, the deletion is performed by a storage-side lifecycle job
-that reconciles bucket keys against registered `object_key` values, and the application never
-deletes an object in V1. There is no attachment delete path and attachment rows are never hard
+for deletion 24 hours after creation and the application never deletes an object in V1 (ADR-034).
+The presigned upload signs the object tag `upload-state=pending`, so `headers` includes
+`x-amz-tagging` and every object uploaded through this path starts as pending. Registration
+changes the tag to `upload-state=registered` after the store lookup and limit re-check and before
+the row is inserted; if the tag change fails the answer is `503 STORAGE_UNAVAILABLE` and no row is
+written. A storage-side lifecycle rule expires objects under `requests/` tagged pending one day
+after creation, which the store rounds to between 24 and 48 hours. A failed insert after the tag
+change does not revert the tag. There is no attachment delete path and attachment rows are never hard
 deleted.
 
 ### Notifications

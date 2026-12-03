@@ -1,9 +1,9 @@
 {
   "docs/product/problem-definition.md": "fad64331d9a4a21672c99db329c7b5582b9a12813648ff31a066fcbbfc872e46",
   "docs/product/v1-scope.md": "66313bdefeb16f888bab3656d7843720a477b600fcdae1c8a170070214acece0",
-  "docs/product/erd-v1.md": "8ba3cdd6e78e25b36f3171a2fbe84f075de868bbc17afeaacc32c6be29f5f71a",
-  "docs/product/api-spec-v1.md": "f95f2fda505854e66b69e9a50831b55ebf7e8c03f1882f6cd90bda3187ff1e7c",
-  "docs/product/permission-state-matrix-v1.md": "d6195610a619316041a9b2e9676f22b5fc7e36525e07bd7a97036a40be5497f4",
+  "docs/product/erd-v1.md": "15dd10dd7cbcd96f764d4f7251247d2661d7f4bf85e02cd9168c69e0a43ce4e3",
+  "docs/product/api-spec-v1.md": "5bd9519aeec19c532059be74166ccfb27c8910ed3b7a41b71cb90479a9716350",
+  "docs/product/permission-state-matrix-v1.md": "ed37340e942de2198ca369728c9bfc0bd2586eb62b131de110a9456e660e1e74",
   "docs/architecture/aggregate-boundaries.md": "716fe7f17ee909c4f69a4239bcab964e6bca2fdb09d7aac3c7c9f92e88f0c195",
   "docs/architecture/transaction-boundaries.md": "ac9ca6d4bf2b5b0ce69c1dd6d157226ea228610ddbf198a6d31375b7a7c3ea90",
   "docs/architecture/domain-events.md": "b694c82b017e597f191cbaa8f4dc48662011ebcec1ceea94413c50b1745dc477"
