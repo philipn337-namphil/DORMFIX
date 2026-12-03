@@ -1,5 +1,22 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - Phase 8-2a 운영 서버 S3 연결
+
+- 사용자가 직접 S3 버킷(`dormfix-attachments-phil-2026`, 서울, 퍼블릭 차단, SSE-S3, CORS는 `https://dormfix.duckdns.org`의 PUT·GET),
+  IAM 정책 `dormfix-attachments-access`(bucket `s3:ListBucket`, `requests/*`의 `s3:PutObject`·`s3:GetObject`, 삭제 없음),
+  EC2 역할 `dormfix-ec2-role`을 만들고 인스턴스에 붙였으며, 메타데이터 hop limit을 2로 바꿨다.
+- 서버를 commit `558b1f1`(S3 adapter 포함)로 갱신하고 `app.env`에 storage 설정(type·bucket·region, AWS 키 없음)을 추가해
+  migrate 순서대로 재배포했다.
+- 끝까지 확인용 `scripts/attachment-e2e-check.sh`를 추가했다. 공개 API만으로 관리자가 테스트 구조·입주를 만들고, 입주자가 신고 →
+  다른 content type 업로드 403 확인 → presigned 업로드 → 등록(S3가 본 크기) → 다운로드 바이트 비교까지 한다. 토큰·URL은 출력하지 않고,
+  실패 시 S3 에러 코드와 서명된 헤더 이름만 보여준다. 같은 입주자로 다시 실행할 수 있게 현재 방을 재사용한다.
+- 겪은 문제: 첫 실행에서 정상 업로드도 403. 진단을 추가해 S3 에러가 `AccessDenied`(서명 문제 아님, 역할 임시 자격 증명 사용 중)임을 확인했고,
+  원인은 IAM 정책 `Resource`에 버킷 이름이 빠진 것이었다. 관리자 로그인 401은 처음 가입한 예시 비밀번호와 다른 값을 입력한 것.
+- 결과: `ATTACHMENT E2E CHECK PASSED`(운영). 첫 SUPER_ADMIN(`ops-admin@example.com`)은 DB에서 운영자가 지정했다.
+- 문서: `docs/operations/phase8-s3-guide.md`(단계, 정책 JSON, hop limit, 확인 명령, 겪은 문제 표), roadmap·README·PROJECT_CONTEXT 갱신.
+- 남은 일: ADR-034 고아 object 정리(태그 + S3 lifecycle 방식 제안 예정). 예시 비밀번호 실습 계정은 정리 대상. 운영 DB에 E2E 테스트 데이터
+  (기숙사 `E2E ...`, 신고 #1~#3, 첨부 #1)가 남아 있다.
+
 ## 2026-12-03 - Phase 8-1 S3 첨부 저장소 adapter (TDD)
 
 - Phase 8 비용 검토: 남은 크레딧 약 $60. RDS(db.t4g.micro 약 $18~22/월)를 EC2와 함께 상시 켜면 한 달 남짓이라, 무료·저비용
