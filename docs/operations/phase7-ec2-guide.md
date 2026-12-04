@@ -331,6 +331,10 @@ sudo journalctl -u dormfix --no-pager | tail
 
 ## 14. 새 버전 배포 (이후 반복)
 
+> 2026-12-04 Phase 8-3(ADR-035)부터 비밀값은 `/etc/dormfix/*.env`가 아니라 SSM Parameter Store에 있고, 부팅 때
+> `/run/dormfix/*.env`로 받는다. 값을 바꾼 직후 손으로 `docker compose`를 실행할 때는 먼저
+> `bash /opt/dormfix/infra/production/ssm/fetch-env.sh`를 실행한다. 이 가이드의 7단계(파일 만들기)는 처음 구축 기록이다.
+
 1. WSL에서 8단계로 새 `SHA`의 두 image를 만들어 옮긴다.
 2. 서버 `release.env`의 두 tag를 새 `SHA`로 바꾸고, 6단계 방법으로 `/opt/dormfix`도 같은 `SHA`로 맞춘다(private 저장소는 `git archive` 방법).
 3. root shell에서 `set -a; . /etc/dormfix/release.env; set +a` 후 `migrate info` → `validate` → `migrate`를 실행하고

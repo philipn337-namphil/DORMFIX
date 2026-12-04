@@ -28,6 +28,8 @@ REQUIRED = (
     "infra/production/release.env.example", "infra/nginx/dormfix-bootstrap.conf.template",
     "scripts/branch_history.py", "docs/assets/branch-history.svg",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
+    "infra/production/ssm/fetch-env.sh", "infra/production/ssm/render_env.py",
+    "infra/production/ssm/import-env.sh",
 )
 FROZEN = (
     "docs/product/problem-definition.md", "docs/product/v1-scope.md", "docs/product/erd-v1.md",

@@ -1,5 +1,46 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - Phase 8-3 SSM Parameter Store 비밀값 (ADR-035, TDD)
+
+- ADR-035를 제안했고 사용자가 "제안대로 승인"했다. 결정 내용:
+  - Parameter Store `/dormfix/prod/<group>/<ENV_KEY>`에 둔다.
+  - 기동 직전에 host가 고정 digest AWS CLI container로 받아 `/run/dormfix`(tmpfs)에 쓴다.
+  - 받지 못하면 기동하지 않는다(fail-closed). 역할은 읽기만 한다.
+  - Secrets Manager(유료)와 Spring 직접 읽기(Flyway·Postgres를 못 다룸)는 거부했다.
+- AWS 문서로 확인한 사실:
+  - Standard 파라미터는 무료이고, SecureString 값은 4096 bytes까지다.
+  - `aws/ssm` 키는 계정 주체에게 Decrypt를 허용하므로 `kms:Decrypt`는 필요 없다.
+  - `GetParametersByPath`는 요청 path로 권한을 검사한다.
+- **Red → Green(1):** `scripts/test_ssm_render_env.py`의 9개 테스트를 먼저 썼고, 빈 stub에서 실패 17·오류 3을 확인했다.
+  `infra/production/ssm/render_env.py`를 구현했다.
+  - 키는 `^[A-Z][A-Z0-9_]*$`, prefix 밖이나 중첩 이름은 거부한다.
+  - 값은 공백·따옴표·`$`·`\`·backtick·빈 값을 거부한다(compose가 바꿀 수 있는 값).
+  - group별 필수 키가 있고, 0600으로 원자적으로 쓰며, 실패하면 기존 파일을 유지한다. 오류에는 키 이름만 나온다.
+- **Red → Green(2):** 값을 손으로 옮기면 화면과 clipboard를 거친다. 그래서 import 모드 테스트 4개를 추가했고(오류 7건 확인), 구현했다.
+  - `parameters_from_env`와 `--from-env/--json-dir`: 비밀 키는 SecureString, 0600 JSON
+  - `import-env.sh`: 모든 group을 검증한 뒤 보낸다. 덮어쓰지 않는다. 값은 마운트한 파일로 보내 명령줄에 나오지 않는다.
+- 배선:
+  - compose `env_file` → `/run/dormfix/*.env`, systemd `ExecStartPre=/bin/bash .../fetch-env.sh`
+  - `release.env.example`에 `AWS_REGION`·`DORMFIX_SSM_GROUPS`(따옴표 필수: `set -a; .`로 읽을 때 공백 때문에)
+  - env example 세 개에 키 목록 용도 표시, guard REQUIRED에 ssm 스크립트 3개 추가
+- **운영 profile smoke 확장:** seed 파일 → `import-env.sh` → LocalStack SSM → 재import 거부 → 빈 path fetch 실패 → `fetch-env.sh` → mode 600 →
+  seed와 같은 파일 → 그 파일로 migration·앱 기동. 처음 시도에서 `--cli-input-json file:///dev/stdin`이 container 안에서 읽히지 않아
+  마운트한 파일 방식으로 바꿨다.
+- 문서:
+  - ADR-035(Accepted, import 구현 기록 포함), ADR index
+  - `docs/operations/phase8-ssm-guide.md`(7단계: 권한 → infra 갱신 → import·fetch·비교 → 임시 권한 삭제 → systemd·재부팅 → E2E → 평문 파일 shred)
+  - Phase 7 가이드 14단계 주석, S3 가이드 6단계 주석, infra AGENTS/README, roadmap, PROJECT_CONTEXT
+- 검증:
+  - `check_repository.py`와 script 테스트 31개
+  - production compose `config`
+  - `./gradlew check bootJar`, `./gradlew integrationTest`(368 tests, 실패 0)
+  - `scripts/prod-profile-smoke.sh`(SSM 단계 포함) 통과
+- 남은 일 (운영, 사용자): `phase8-ssm-guide.md`대로 전환한다. 앱 image는 그대로(`f4850e6`)이고 `/opt/dormfix`만 병합 commit으로 맞춘다.
+  7단계 shred는 E2E가 통과한 뒤에만 한다.
+- 주의:
+  - container 환경 변수는 여전히 Docker 메타데이터에 남는다(ADR Consequences).
+  - SSH 22번은 접속하는 곳의 IP가 바뀌면 보안 그룹을 다시 고쳐야 한다.
+
 ## 2026-12-04 - ADR-034 운영 적용 완료
 
 - 콘솔 설정(IAM `s3:PutObjectTagging`, CORS `x-amz-tagging`, lifecycle `expire-unregistered-uploads`)은 사용자가 이전에 끝내 두었다.

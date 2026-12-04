@@ -85,7 +85,10 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
   `requests/*`의 Put/Get만, 삭제 없음), IMDS hop limit 2. `scripts/attachment-e2e-check.sh`로 확인.
 - 고아 첨부 정리(ADR-034, 2026-12-04 승인·구현): presign이 `x-amz-tagging: upload-state=pending`을 서명하고, 등록이 insert 전에
   `registered`로 바꾼다(실패하면 503, row 없음, insert 실패 뒤 되돌리지 않음). Bucket lifecycle `expire-unregistered-uploads`가
-  `requests/` 아래 pending을 1일 뒤 지운다. 역할에는 `s3:PutObjectTagging`만 추가하고 삭제 권한은 없다.
+  `requests/` 아래 pending을 1일 뒤 지운다. 역할에는 `s3:PutObjectTagging`만 추가하고 삭제 권한은 없다. 운영 적용 완료(2026-12-04).
+- 운영 비밀값(ADR-035, 2026-12-04 승인·코드 완료): Parameter Store `/dormfix/prod/{app,migrate,db}/<ENV_KEY>`(비밀은 SecureString). systemd
+  `ExecStartPre`가 `infra/production/ssm/fetch-env.sh`로 `/run/dormfix/<group>.env`(tmpfs, 0600)를 만들고, 실패하면 기동하지 않는다.
+  역할 권한은 `ssm:GetParametersByPath`(읽기)만. 처음 옮길 때만 `import-env.sh` + 임시 `ssm:PutParameter`. AWS CLI image는 digest로 고정.
 - S3 adapter(Phase 8-1): `dormfix.attachments.storage.type=s3` + bucket·region을 명시할 때만 S3를 쓰고 기본은 503 fail-closed.
   Upload presign은 content type·크기를 서명에 고정. 자격 증명은 AWS 기본 provider chain(운영은 EC2 instance role).
   테스트는 LocalStack 4(`S3_SKIP_SIGNATURE_VALIDATION=0`). MinIO 공식 이미지는 더 이상 받을 수 없다.
