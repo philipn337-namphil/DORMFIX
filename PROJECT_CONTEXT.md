@@ -90,6 +90,9 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
   `ExecStartPre`가 `infra/production/ssm/fetch-env.sh`로 `/run/dormfix/<group>.env`(tmpfs, 0600)를 만들고, 실패하면 기동하지 않는다.
   역할 권한은 `ssm:GetParametersByPath`(읽기)만. 처음 옮길 때만 `import-env.sh` + 임시 `ssm:PutParameter`. AWS CLI image는 digest로 고정.
   운영 전환 완료(2026-12-04): 서버 `/etc/dormfix`에는 비밀값 없는 `release.env`만 있다. 값 변경은 콘솔 Parameter Store → `systemctl restart dormfix`.
+- 관측(ADR-036, 2026-12-04 승인·코드 완료): `infra/production/compose.cloudwatch.yml` overlay가 `app` 로그만 `awslogs`(non-blocking, 4MB buffer)로
+  `/dormfix/prod/app`(14일)에 보낸다. db·migrate·Nginx 로그는 보내지 않는다(개인정보). SNS `dormfix-alerts` 이메일, 알람은 EC2 system check→복구,
+  instance check→재부팅, `AppErrorCount`≥1, `App5xxCount`≥3(5분). 로그 알람은 누락 데이터를 정상으로 본다(EC2를 자주 Stop하기 때문). 저장소 검사가 overlay 규칙을 지킨다.
 - S3 adapter(Phase 8-1): `dormfix.attachments.storage.type=s3` + bucket·region을 명시할 때만 S3를 쓰고 기본은 503 fail-closed.
   Upload presign은 content type·크기를 서명에 고정. 자격 증명은 AWS 기본 provider chain(운영은 EC2 instance role).
   테스트는 LocalStack 4(`S3_SKIP_SIGNATURE_VALIDATION=0`). MinIO 공식 이미지는 더 이상 받을 수 없다.

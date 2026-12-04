@@ -29,7 +29,7 @@ REQUIRED = (
     "scripts/branch_history.py", "docs/assets/branch-history.svg",
     "infra/nginx/dormfix.conf.template", "infra/systemd/dormfix.service",
     "infra/production/ssm/fetch-env.sh", "infra/production/ssm/render_env.py",
-    "infra/production/ssm/import-env.sh",
+    "infra/production/ssm/import-env.sh", "infra/production/compose.cloudwatch.yml",
 )
 FROZEN = (
     "docs/product/problem-definition.md", "docs/product/v1-scope.md", "docs/product/erd-v1.md",
@@ -105,6 +105,18 @@ def check(root=ROOT):
                          "validate-on-migrate: true", "show-details: never"):
             if required not in content:
                 errors.append(f"Required application control missing: {required}")
+
+    # ADR-036: CloudWatch must never stall the app, ship only app logs, or create log groups.
+    cloudwatch = root / "infra/production/compose.cloudwatch.yml"
+    if cloudwatch.is_file():
+        content = cloudwatch.read_text(encoding="utf-8")
+        if not re.search(r"^\s*mode:\s*non-blocking\s*$", content, re.MULTILINE):
+            errors.append("CloudWatch overlay must use mode: non-blocking (ADR-036)")
+        services = re.findall(r"^  ([A-Za-z0-9_-]+):\s*$", content, re.MULTILINE)
+        if services != ["app"]:
+            errors.append("CloudWatch overlay must configure only the app container (ADR-036)")
+        if "awslogs-create-group" in content:
+            errors.append("CloudWatch overlay must not create log groups; the operator sets retention")
 
     workflow = root / ".github/workflows/ci.yml"
     if workflow.is_file():

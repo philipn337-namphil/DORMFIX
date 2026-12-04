@@ -25,6 +25,25 @@ class RepositoryGuardTest(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
 
+    def overlay(self, old, new):
+        path = self.root / "infra/production/compose.cloudwatch.yml"
+        content = path.read_text(encoding="utf-8")
+        self.assertIn(old, content)
+        path.write_text(content.replace(old, new), encoding="utf-8")
+        return check(self.root)
+
+    def test_cloudwatch_overlay_must_not_block_the_app(self):
+        errors = self.overlay("mode: non-blocking", "mode: blocking")
+        self.assertTrue(any("non-blocking" in error for error in errors))
+
+    def test_cloudwatch_overlay_ships_only_the_app_container(self):
+        errors = self.overlay("services:\n  app:", "services:\n  db:\n    logging:\n      driver: awslogs\n  app:")
+        self.assertTrue(any("only the app" in error for error in errors))
+
+    def test_cloudwatch_overlay_must_not_create_log_groups(self):
+        errors = self.overlay("        mode: non-blocking", "        awslogs-create-group: \"true\"\n        mode: non-blocking")
+        self.assertTrue(any("log group" in error for error in errors))
+
     def test_baseline_passes(self):
         self.assertEqual([], check(self.root))
 
