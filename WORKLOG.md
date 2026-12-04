@@ -1,5 +1,18 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - ADR-034 운영 적용 완료
+
+- 콘솔 설정(IAM `s3:PutObjectTagging`, CORS `x-amz-tagging`, lifecycle `expire-unregistered-uploads`)은 사용자가 이전에 끝내 두었다.
+  사용자가 EC2를 Start했다.
+- 첫 image 전송은 SSH 22번 timeout으로 실패했다. HTTPS는 응답했다. 원인은 접속 네트워크가 바뀌어 보안 그룹 SSH 규칙의 IP가
+  맞지 않은 것이다. 사용자가 Source를 My IP로 다시 저장한 뒤 성공했다. **다른 곳에서 접속하면 매번 이 단계가 필요하다.**
+- `f4850e6` image 2개를 전송하고 `release.env` tag를 `558b1f1`에서 바꿨다. `migrate validate`/`migrate`(새 migration 없음, v14 유지)
+  → 앱 재기동 → readiness `UP`. 이 단계는 사용자가 서버 root shell에서 실행했다.
+- `scripts/attachment-e2e-check.sh`(worktree에서 실행): `ATTACHMENT E2E CHECK PASSED`. presign header에 `x-amz-tagging`이 포함된다.
+- 원본 checkout `~/projects/DORMFIX`는 PR #23 시점의 `main` 브랜치에 머물러 있다. 최신 작업은 worktree에서 한다. 정리는 나중에 한다.
+- 남은 확인: 다음 날 등록하지 않은 업로드가 lifecycle로 사라졌는지 확인한다. 이번 E2E의 다른 content type 업로드는 S3가 거부해 object가 없으므로,
+  필요하면 presign만 받고 등록하지 않은 테스트 업로드를 하나 만든다.
+
 ## 2026-12-04 - 인수인계: ADR-034 운영 적용 대기
 
 - PR #43(ADR-034 고아 첨부 정리)이 병합되었다. 브랜치 그림을 갱신해 main(`f4850e6`)에 반영했다. 병합된 브랜치는 사용자 허락을 받고 지웠다.
