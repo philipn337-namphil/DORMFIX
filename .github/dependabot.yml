@@ -30,3 +30,6 @@ updates:
     ignore:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]
+      # ADR-032: the migration image's Flyway CLI must match the app's flyway-core, which Spring
+      # Boot manages. It moves only together with flyway-core as a deliberate change (PR #45 closed).
+      - dependency-name: "flyway/flyway"

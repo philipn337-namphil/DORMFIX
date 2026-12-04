@@ -1,5 +1,16 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - Dependabot PR 정리 (#44 병합, #45 닫음)
+
+- PR #46(ADR-035) 병합 후 브랜치 그림을 갱신했다(`c3ce3d8`).
+- #44 Gradle wrapper 9.9.2 → 9.9.3:
+  - CI 실패 원인은 `check_repository.py`가 배포판 checksum과 버전을 9.9.2로 고정해 둔 것이었다(의도된 검토 장치).
+  - 새 checksum을 Gradle publisher endpoint 값과 대조했다(`4f2135b7…`, wrapper JAR은 9.9.2와 같음). 기준값, README, 로컬 개발 문서,
+    ADR-001 갱신 기록을 PR 브랜치에 추가했다(`ddf79fb`). 사용자가 병합했다.
+- #45 `flyway/flyway` 11.7.2 → 13.13.0은 닫았다. ADR-032는 migration CLI를 앱의 flyway-core(Spring Boot 관리, 11.7.2)와 맞추게 한다.
+  CI는 빈 DB만 검증한다. `.github/dependabot.yml`의 docker ecosystem에서 `flyway/flyway`를 무시하게 했다. flyway-core와 함께 의도적으로 올린다.
+- 남은 일: ADR-035 운영 전환(`docs/operations/phase8-ssm-guide.md`, SHA는 이 기록 이후의 main을 써도 되고 `c3ce3d8`도 된다), 그 뒤 8-4 CloudWatch.
+
 ## 2026-12-04 - Phase 8-3 SSM Parameter Store 비밀값 (ADR-035, TDD)
 
 - ADR-035를 제안했고 사용자가 "제안대로 승인"했다. 결정 내용:
