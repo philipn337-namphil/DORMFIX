@@ -142,7 +142,7 @@ stateDiagram-v2
 | 언어·프레임워크 | Java 21, Spring Boot 3.5, Spring Security(OAuth2 Resource Server, RS256 JWT), Spring Data JPA |
 | 데이터 | PostgreSQL 17, Flyway (V1~V14, 운영은 Flyway CLI 11.7.2 migration image) |
 | 테스트·품질 | JUnit 5, Testcontainers, ArchUnit, Checkstyle, 저장소 계약 검사 스크립트 |
-| 빌드 | Gradle 9.9.2 wrapper(체크섬 고정) |
+| 빌드 | Gradle 9.9.3 wrapper(체크섬 고정) |
 | 웹 클라이언트 | React 19, Vite, TypeScript, Tailwind CSS v4, TanStack Query |
 | 런타임 | Docker, Docker Compose |
 | CI | GitHub Actions (Java 검사 + PostgreSQL 통합 테스트, Docker 빌드 + local-stack smoke + 운영 profile smoke), Dependabot(메이저 기준선 업데이트 제외) |
