@@ -1,5 +1,25 @@
 # DormFix 작업 로그
 
+## 2026-12-05 - ADR-036 운영 적용 완료 (Phase 8-4)
+
+- 사용자가 `docs/operations/phase8-cloudwatch-guide.md`대로 진행했다.
+  - SNS topic `dormfix-alerts`와 이메일 구독, log group `/dormfix/prod/app`(14일), 역할 정책 `dormfix-cloudwatch-logs`
+  - 서버 `/opt/dormfix`를 `a39ad81`로 맞추고 `release.env`의 `COMPOSE_FILE`에 overlay를 더했다.
+  - metric filter 2개(`app-errors`, `app-5xx`), 알람 4개. EC2 알람 두 개는 콘솔에서, 앱 알람 두 개는 CloudShell `put-metric-alarm`으로 만들었다.
+- 확인:
+  - SSH로 `docker inspect`가 `awslogs`, container healthy, readiness `UP`
+  - 콘솔 stream `app`에 healthcheck 요청 줄이 들어온다.
+  - CloudShell `set-alarm-state`로 `dormfix-app-errors`를 ALARM으로 바꾸자 메일이 왔다.
+- 겪은 것:
+  - 4단계에서 `SHA` 자리 표시를 그대로 실행해 fetch가 실패했고, overlay 파일이 없었다. SSH로 진단하고 실제 SHA로 다시 실행했다.
+  - EC2 action이 표 맨 오른쪽 열에만 있어 놓치기 쉬웠다. 표 아래에 따로 적었다(`fe148ee`).
+  - DormFix custom metric은 일치하는 로그가 생기기 전에는 Select metric 목록에 없다. metric filter의 Create alarm이나
+    CloudShell 명령으로 만드는 방법을 가이드에 추가했다(`c349d1d`).
+- 남은 일:
+  - 병합된 브랜치 `feature/cloudwatch-observability`(로컬·원격)와 로컬 `docs/graph-refresh-47` 삭제는 사용자 허락을 받은 뒤 한다.
+  - 다음은 Phase 8-5 VPC/RDS다. 월 약 $20이고 크레딧은 약 $60이므로, ADR에서 비용과 사용 기간을 먼저 정한다.
+- 주의: EC2 알람 두 개의 EC2 action 개수(복구·재부팅)는 사용자 화면에서만 확인했고, describe-alarms 표 결과는 받지 못했다.
+
 ## 2026-12-04 - Phase 8-4 CloudWatch 로그와 알람 (ADR-036, TDD)
 
 - 병합된 브랜치 6개를 사용자 허락을 받고 지웠다. 원격 `chore/dockerhub-publish`는 이 세션이 만든 브랜치가 아니라서 그대로 두었다.
