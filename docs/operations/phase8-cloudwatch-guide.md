@@ -96,6 +96,10 @@ CloudWatch → Alarms → **Create alarm** → Select metric. 네 개 모두 공
 - 누락 데이터 설정도 같은 곳에 있다.
 - DormFix metric은 6단계 이후 일치하는 로그가 한 번이라도 있어야 목록에 나타난다. 목록에 없으면 namespace와 metric 이름을 직접 입력한다.
 - EC2를 Stop하면 status check metric이 끊긴다. 누락 데이터를 `missing`으로 두면 이때 알람이 울리지 않는다.
+- **EC2 동작은 처음 두 알람에만 넣는다.** Configure actions 화면에서 Notification 아래의 **EC2 action** → Add EC2 action → `In alarm`을 고른다.
+  - `dormfix-ec2-system-check`: **Recover this instance**
+  - `dormfix-ec2-instance-check`: **Reboot this instance**
+  - 앱 알람 두 개(`dormfix-app-errors`, `dormfix-app-5xx`)에는 EC2 동작을 넣지 않고 Notification만 둔다.
 
 **확인:** Alarms 목록에 네 개가 보인다. 처음에는 `Insufficient data`일 수 있고, 몇 분 뒤 `OK`가 된다.
 
