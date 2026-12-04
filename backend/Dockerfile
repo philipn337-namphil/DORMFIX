@@ -10,7 +10,7 @@ RUN ./gradlew --no-daemon check bootJar
 # ADR-032: migration-only image built from the same commit as the app. Flyway CLI matches the
 # app's flyway-core version; only the migration scripts are copied, no app code or secrets.
 # Build with --target migrations. The default target below stays the app runtime.
-FROM flyway/flyway:11.7.2-alpine@sha256:a493a5ef0700f6d1ef4f7b83320f79601071b20749c2eca1d73dd2e352948656 AS migrations
+FROM flyway/flyway:13.13.0-alpine@sha256:ebea270d71794bf0fd2bd4d0282dd12be324d0efc0a55a81c0f654180591c124 AS migrations
 COPY src/main/resources/db/migration /flyway/sql
 ENV FLYWAY_LOCATIONS=filesystem:/flyway/sql \
     FLYWAY_CLEAN_DISABLED=true \
