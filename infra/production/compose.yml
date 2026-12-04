@@ -3,7 +3,8 @@ services:
   app:
     image: ${DORMFIX_IMAGE:?Set an immutable registry image digest}
     env_file:
-      - /etc/dormfix/app.env
+      # ADR-035: rendered from SSM Parameter Store by infra/production/ssm/fetch-env.sh (tmpfs).
+      - /run/dormfix/app.env
     environment:
       SPRING_PROFILES_ACTIVE: prod
     ports:
@@ -29,7 +30,7 @@ services:
     image: ${DORMFIX_MIGRATIONS_IMAGE:?Set the migration image built from the same commit}
     profiles: [migrate]
     env_file:
-      - /etc/dormfix/migrate.env
+      - /run/dormfix/migrate.env
     volumes:
       - /etc/dormfix/rds-ca.pem:/run/certs/rds-ca.pem:ro
     read_only: true

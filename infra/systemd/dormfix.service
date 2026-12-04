@@ -11,6 +11,8 @@ WorkingDirectory=/opt/dormfix
 # release.env sets COMPOSE_FILE (single host: compose.yml + compose.single-host.yml), the image
 # references and COMPOSE_PROJECT_NAME. See infra/production/release.env.example.
 EnvironmentFile=/etc/dormfix/release.env
+# ADR-035: render /run/dormfix/*.env from SSM Parameter Store first; a failure stops the start.
+ExecStartPre=/bin/bash /opt/dormfix/infra/production/ssm/fetch-env.sh
 ExecStart=/usr/bin/docker compose up -d --no-build
 ExecStop=/usr/bin/docker compose stop
 TimeoutStartSec=180

@@ -81,7 +81,8 @@ TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-met
 
 1. WSL에서 S3 adapter가 들어간 commit으로 두 image를 만들어 보낸다(Phase 7 가이드 8단계).
 2. 서버에서 `/opt/dormfix`를 같은 commit으로 맞춘다(Phase 7 가이드 6단계).
-3. 서버 root shell에서 tag를 바꾸고 storage 설정을 추가한다. AWS 키는 넣지 않는다.
+3. 서버 root shell에서 tag를 바꾸고 storage 설정을 추가한다. AWS 키는 넣지 않는다. (Phase 8-3 이후에는 `app.env`에 추가하는 대신
+   `/dormfix/prod/app/DORMFIX_ATTACHMENTS_STORAGE_TYPE` 같은 파라미터를 만든다. `phase8-ssm-guide.md` 참고.)
 
 ```bash
 sed -i 's/OLD_SHA/SHA/g' /etc/dormfix/release.env
