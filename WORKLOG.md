@@ -1,5 +1,22 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - ADR-035 운영 전환 완료 (Phase 8-3)
+
+- 사용자가 `docs/operations/phase8-ssm-guide.md`대로 진행했다.
+  - 역할에 `dormfix-ssm-read`(GetParametersByPath)와 임시 `dormfix-ssm-import-temp`를 붙였다.
+  - `/opt/dormfix`를 `774b264`로 맞추고 `release.env`에 `AWS_REGION`·`DORMFIX_SSM_GROUPS`를 넣었다.
+  - import → fetch → 비교를 마치고 임시 권한을 지웠다.
+  - systemd unit을 교체하고 재기동한 뒤 재부팅했다.
+- 확인:
+  - 재부팅 뒤 `ExecStartPre fetch-env.sh status=0/SUCCESS`, `/run/dormfix/{app,migrate,db}.env`가 `-rw-------`, readiness `UP`
+  - WSL에서 `attachment-e2e-check.sh`가 `ATTACHMENT E2E CHECK PASSED`(로그인·DB·S3 모두 SSM 값으로 동작, 신고 #6·첨부 #4)
+- E2E 통과 뒤 `/etc/dormfix/{app,migrate,db}.env`와 `jwt.pem`을 `shred -u`로 지웠다. `/etc/dormfix`에는 `release.env`만 남았다.
+- 겪은 것:
+  - IAM 정책 JSON에 `ACCOUNT_ID`를 그대로 넣어 `Invalid ARN Account`가 났다. 12자리 계정 ID로 바꿔 해결했다.
+  - 가이드의 `SHA` 자리 표시를 그대로 실행해 `couldn't find remote ref SHA`가 났다. `release.env` 추가 줄은 이때 이미 실행되었다.
+  - 7단계를 `ubuntu` 사용자로 먼저 실행해 Permission denied가 났다. 아무것도 지워지지 않았고, E2E 뒤 root로 다시 실행했다.
+- 다음: Phase 8-4 CloudWatch(ADR-036 제안부터). 병합된 브랜치 정리는 허락을 받은 뒤 한다.
+
 ## 2026-12-04 - Dependabot PR 정리 (#44 병합, #45 닫음)
 
 - PR #46(ADR-035) 병합 후 브랜치 그림을 갱신했다(`c3ce3d8`).

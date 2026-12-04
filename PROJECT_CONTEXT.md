@@ -89,6 +89,7 @@ DormFix는 기숙사 시설 문제를 `REPORT → ASSIGN → VISIT → REPAIR �
 - 운영 비밀값(ADR-035, 2026-12-04 승인·코드 완료): Parameter Store `/dormfix/prod/{app,migrate,db}/<ENV_KEY>`(비밀은 SecureString). systemd
   `ExecStartPre`가 `infra/production/ssm/fetch-env.sh`로 `/run/dormfix/<group>.env`(tmpfs, 0600)를 만들고, 실패하면 기동하지 않는다.
   역할 권한은 `ssm:GetParametersByPath`(읽기)만. 처음 옮길 때만 `import-env.sh` + 임시 `ssm:PutParameter`. AWS CLI image는 digest로 고정.
+  운영 전환 완료(2026-12-04): 서버 `/etc/dormfix`에는 비밀값 없는 `release.env`만 있다. 값 변경은 콘솔 Parameter Store → `systemctl restart dormfix`.
 - S3 adapter(Phase 8-1): `dormfix.attachments.storage.type=s3` + bucket·region을 명시할 때만 S3를 쓰고 기본은 503 fail-closed.
   Upload presign은 content type·크기를 서명에 고정. 자격 증명은 AWS 기본 provider chain(운영은 EC2 instance role).
   테스트는 LocalStack 4(`S3_SKIP_SIGNATURE_VALIDATION=0`). MinIO 공식 이미지는 더 이상 받을 수 없다.
