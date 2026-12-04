@@ -1,0 +1,16 @@
+# ADR-036 overlay: ship only the app container's stdout (structured JSON) to CloudWatch Logs.
+# Add it to COMPOSE_FILE in /etc/dormfix/release.env on the server; base compose.yml and the CI
+# smoke keep json-file. The log group /dormfix/prod/app is created by the operator with 14-day
+# retention, so the role needs only logs:CreateLogStream and logs:PutLogEvents. db, migrate and
+# Nginx logs stay on the host: they can hold SQL values, IPs and paths.
+services:
+  app:
+    logging: !override
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?set AWS_REGION in /etc/dormfix/release.env}
+        awslogs-group: /dormfix/prod/app
+        awslogs-stream: app
+        # Never let an unreachable CloudWatch stall the app: drop log lines once 4 MB is buffered.
+        mode: non-blocking
+        max-buffer-size: 4m

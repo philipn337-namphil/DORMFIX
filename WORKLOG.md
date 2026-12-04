@@ -1,5 +1,31 @@
 # DormFix 작업 로그
 
+## 2026-12-04 - Phase 8-4 CloudWatch 로그와 알람 (ADR-036, TDD)
+
+- 병합된 브랜치 6개를 사용자 허락을 받고 지웠다. 원격 `chore/dockerhub-publish`는 이 세션이 만든 브랜치가 아니라서 그대로 두었다.
+- ADR-036을 제안했고 사용자가 "제안대로 승인"했다.
+  - 코드 확인: 요청 로그에는 메서드·상태·소요 시간만 있고 경로·쿼리·header는 없다. ERROR는 `ApiErrors.fallback`만 남기며, healthcheck가 20초마다 요청 줄을 만든다.
+  - Docker·AWS 문서 확인:
+    - `awslogs`는 daemon이 instance profile을 쓰고, `CreateLogStream`·`PutLogEvents`만 필요하다.
+    - dual logging으로 `docker logs`가 계속 동작한다.
+    - t3는 자동 복구를 지원하며, recover는 system check, reboot는 instance check에 쓴다.
+- **Red → Green:** `scripts/test_check_repository.py`에 overlay 규칙 테스트 3개를 먼저 썼다(실패 3).
+  - `mode: non-blocking` 필수, `app`만 설정, `awslogs-create-group` 금지
+  - 이어서 `check_repository.py`에 규칙을 구현하고, overlay를 REQUIRED에 추가했다.
+- `infra/production/compose.cloudwatch.yml`을 추가했다(`logging: !override`, region은 `${AWS_REGION:?}`).
+  `release.env.example`의 `COMPOSE_FILE`에 overlay를 더했다.
+- compose config 확인:
+  - 세 파일을 합치면 `app`만 awslogs(non-blocking, 4m)이고 `db`는 json-file이다.
+  - `AWS_REGION`이 없으면 config가 실패한다.
+  - smoke stack의 `app`은 여전히 json-file이다.
+  - 로컬에는 `/run/dormfix/*.env`가 없으므로 `--no-env-resolution`으로 확인했다.
+- 문서: ADR-036(Accepted), ADR index, `docs/operations/phase8-cloudwatch-guide.md`(SNS → log group → 정책 → 서버 → 로그 확인 → metric filter 2 → 알람 4 →
+  CloudShell `set-alarm-state` 메일 시험), roadmap, infra README, PROJECT_CONTEXT.
+- 남은 일 (운영, 사용자): 가이드 1~8단계. 앱 image는 그대로이고 `/opt/dormfix`와 `release.env`의 `COMPOSE_FILE`만 바꾼다.
+- 주의:
+  - 실제 awslogs 전송은 로컬에서 검증할 수 없다(daemon에 AWS 자격 증명이 없다). 운영 4·5단계에서 확인한다.
+  - EC2 알람은 `set-alarm-state`로 시험하지 않는다. 복구·재부팅이 실제로 실행될 수 있다.
+
 ## 2026-12-04 - ADR-035 운영 전환 완료 (Phase 8-3)
 
 - 사용자가 `docs/operations/phase8-ssm-guide.md`대로 진행했다.
