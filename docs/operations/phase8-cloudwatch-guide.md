@@ -94,7 +94,19 @@ CloudWatch → Alarms → **Create alarm** → Select metric. 네 개 모두 공
 
 - "평가 2 / 2"는 Additional configuration의 **Datapoints to alarm**이다.
 - 누락 데이터 설정도 같은 곳에 있다.
-- DormFix metric은 6단계 이후 일치하는 로그가 한 번이라도 있어야 목록에 나타난다. 목록에 없으면 namespace와 metric 이름을 직접 입력한다.
+- DormFix metric은 6단계 이후 일치하는 로그(ERROR나 5xx)가 한 번이라도 있어야 Select metric 목록의 **Custom namespaces**에 나타난다. 정상 운영 중이면 아직 없는 것이 맞다. 이때 앱 알람 두 개는 아래 방법 중 하나로 만든다.
+  - 콘솔: Log groups → `/dormfix/prod/app` → **Metric filters** 탭 → 필터 오른쪽 위 체크박스 선택 → **Create alarm**. metric이 미리 채워진다.
+  - CloudShell: 아래 명령으로 두 알람을 한 번에 만든다(값은 위 표와 같다).
+    ```bash
+    TOPIC=$(aws sns list-topics --region ap-northeast-2 --query "Topics[?ends_with(TopicArn, ':dormfix-alerts')].TopicArn" --output text); echo "$TOPIC"
+    for spec in "dormfix-app-errors AppErrorCount 1" "dormfix-app-5xx App5xxCount 3"; do set -- $spec
+      aws cloudwatch put-metric-alarm --region ap-northeast-2 --alarm-name "$1" --namespace DormFix --metric-name "$2" \
+        --statistic Sum --period 300 --evaluation-periods 1 --datapoints-to-alarm 1 --threshold "$3" \
+        --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching \
+        --alarm-actions "$TOPIC" --ok-actions "$TOPIC"
+    done
+    ```
+    `echo`가 `arn:aws:sns:...:dormfix-alerts` 한 줄을 출력해야 한다. 비어 있으면 1단계 topic 이름을 확인한다.
 - EC2를 Stop하면 status check metric이 끊긴다. 누락 데이터를 `missing`으로 두면 이때 알람이 울리지 않는다.
 - **EC2 동작은 처음 두 알람에만 넣는다.** Configure actions 화면에서 Notification 아래의 **EC2 action** → Add EC2 action → `In alarm`을 고른다.
   - `dormfix-ec2-system-check`: **Recover this instance**
