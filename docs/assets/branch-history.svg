@@ -10,7 +10,7 @@
 <text class="s" x="534" y="22">main 직접 커밋</text>
 <line x1="626" y1="18" x2="646" y2="18" stroke="#888780" stroke-width="2" stroke-dasharray="3 3"/>
 <text class="s" x="652" y="22">미병합</text>
-<line class="mainline" x1="74" y1="91.0" x2="74" y2="1261.0" stroke-width="3"/>
+<line class="mainline" x1="74" y1="91.0" x2="74" y2="1321.0" stroke-width="3"/>
 <text class="ph" x="128" y="65.0">Phase 0 · 기반</text>
 <text class="s" x="14" y="95.0">09-11</text>
 <circle cx="74" cy="91.0" r="5" fill="#BA7517"/>
@@ -229,14 +229,19 @@
 <rect x="335.1" y="1252.0" width="33" height="18" rx="4" fill="none" stroke="#7F77DD" stroke-width="1"/>
 <text class="s" x="341.1" y="1265.0" style="fill:#7F77DD">#46</text>
 <text class="s" x="378.1" y="1265.0">keep production secrets in SSM Parameter Store and render them at start</text>
-<text class="ph" x="128" y="1295.0">아직 main에 없음</text>
-<text class="s" x="14" y="1325.0">10-08</text>
-<path d="M116 1308 C116 1317.0 100 1321.0 88 1321.0" fill="none" stroke="#888780" stroke-width="2" stroke-dasharray="3 3"/>
-<text class="m" x="128" y="1325.0">chore/dockerhub-publish</text>
-<text class="s" x="14" y="1355.0">12-04</text>
-<path d="M116 1338 C116 1347.0 100 1351.0 88 1351.0" fill="none" stroke="#888780" stroke-width="2" stroke-dasharray="3 3"/>
-<text class="m" x="128" y="1355.0">dependabot/docker/backend/flyway/flyway-13.13.0-alpine</text>
-<text class="s" x="14" y="1385.0">12-04</text>
+<text class="s" x="14" y="1295.0">12-04</text>
+<path d="M116 1276 C116 1287.0 94 1291.0 80 1291.0" fill="none" stroke="#888780" stroke-width="2"/>
+<circle class="dot" cx="74" cy="1291.0" r="5" stroke="#888780" stroke-width="2"/>
+<text class="m" x="128" y="1295.0">dependabot/gradle/backend/gradle-minor-and-patch-8d074ac431</text>
+<rect x="568.7" y="1282.0" width="33" height="18" rx="4" fill="none" stroke="#888780" stroke-width="1"/>
+<text class="s" x="574.7" y="1295.0" style="fill:#888780">#44</text>
+<text class="s" x="611.7" y="1295.0">의존성 업데이트 1건</text>
+<text class="s" x="14" y="1325.0">12-04</text>
+<circle cx="74" cy="1321.0" r="5" fill="#BA7517"/>
+<text class="m" x="128" y="1325.0">main</text>
+<text class="s" x="167.2" y="1325.0">keep the Flyway CLI image in step with flyway-core</text>
+<text class="ph" x="128" y="1355.0">아직 main에 없음</text>
+<text class="s" x="14" y="1385.0">10-08</text>
 <path d="M116 1368 C116 1377.0 100 1381.0 88 1381.0" fill="none" stroke="#888780" stroke-width="2" stroke-dasharray="3 3"/>
-<text class="m" x="128" y="1385.0">dependabot/gradle/backend/gradle-minor-and-patch-8d074ac431</text>
+<text class="m" x="128" y="1385.0">chore/dockerhub-publish</text>
 </svg>
